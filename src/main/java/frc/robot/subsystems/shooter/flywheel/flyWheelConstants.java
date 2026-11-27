@@ -27,7 +27,8 @@ public class flyWheelConstants {
     public static final double KV = MOTOR_KV;
     public static final double KA = 0.0070555;
     public static final double KP = MOTOR_KP;
-    public static final PIDFGains PID = new PIDFGains(KP, 0, 0,KV);
+    // no F here: the kS/kV/kA feedforward is calculated every loop in flyWheelIOReal.setRPM
+    public static final PIDFGains PID = new PIDFGains(KP, 0, 0, 0);
     public static final double RPM_TOLERANCE = 100;
     public static final double CURRENT_WHEN_SHOOTING = 115; // TODO: find the number of current while shooting
     public static double getCurrent(MarinersTalonFX motor) {

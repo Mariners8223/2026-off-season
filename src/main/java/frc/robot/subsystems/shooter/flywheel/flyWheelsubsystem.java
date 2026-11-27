@@ -17,6 +17,7 @@ public class flyWheelsubsystem extends SubsystemBase {
     private final flyWheelIO io;
     private final flyWheelInputsAutoLogged inputs = new flyWheelInputsAutoLogged();
     private double targetRPM = 0;
+    private boolean velocityControl = false; // true while running closed loop on targetRPM
     private final TunableNumber tuningDutyCycle = new TunableNumber("Flywheel/DutyCycle", 0);
     private final TunableNumber tuningRPM = new TunableNumber("Flywheel/RPM", 0);
 
@@ -25,12 +26,18 @@ public class flyWheelsubsystem extends SubsystemBase {
         io = new flyWheelIOReal();
     }
     public void setRPMFromDistance(double distanceToHub) {
-        targetRPM = flyWheelConstants.getRPM(distanceToHub);
+        setRPM(flyWheelConstants.getRPM(distanceToHub));
+    }
+
+    public void setRPM(double rpm) {
+        targetRPM = rpm;
+        velocityControl = true;
         io.setRPM(targetRPM);
     }
 
     public void stop() {
         targetRPM = 0;
+        velocityControl = false;
         io.setVoltage(0);
     }
 
@@ -55,14 +62,14 @@ public class flyWheelsubsystem extends SubsystemBase {
             () -> {
                 if (tuningDutyCycle.hasChanged()) {
                     targetRPM = 0;
+                    velocityControl = false;
                     io.setDutyCycle(MathUtil.clamp(tuningDutyCycle.get(), -1, 1));
                 }
                 if (tuningRPM.hasChanged()) {
                     if (tuningRPM.get() == 0) {
                         stop();
                     } else {
-                        targetRPM = tuningRPM.get();
-                        io.setRPM(targetRPM);
+                        setRPM(tuningRPM.get());
                     }
                 }
             })
@@ -74,11 +81,16 @@ public class flyWheelsubsystem extends SubsystemBase {
     public void periodic() {
         io.update(inputs);
         Logger.processInputs("Shooter/Flywheel", inputs);
+        // re-send the setpoint every loop so the feedforward is recalculated every time
+        if (velocityControl) {
+            io.setRPM(targetRPM);
+        }
         Logger.recordOutput("Shooter/Flywheel/TargetRPM", targetRPM);
         Logger.recordOutput("Shooter/Flywheel/AtSpeed", atSpeed());
     }
     public void setVoltage(Voltage voltage) {
         targetRPM = 0;
+        velocityControl = false;
         io.setVoltage(voltage.in(Volts));
     }
 }
