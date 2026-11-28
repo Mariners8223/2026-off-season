@@ -52,6 +52,13 @@ public class hoodSubsystem extends SubsystemBase {
             io.openToPosition(targetPosition);
         }
     }
+    public void openToPercent(double percent) {
+        targetPosition = hoodConstants.MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS * MathUtil.clamp(percent, 0, 1);
+        io.openToPosition(targetPosition);
+    }
+    public void close() {
+        openToPercent(0);
+    }
     public void openToPosition(double Position){
         io.openToPosition(Position);
     }

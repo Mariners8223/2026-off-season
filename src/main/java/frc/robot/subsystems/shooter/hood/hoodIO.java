@@ -9,7 +9,6 @@ public interface hoodIO {
         double hoodVelocity;
         double hoodStatorCurrent;
     }
-    /** Turns the hood's soft limits (wrapper + Talon) on or off. Off is needed while homing below the old zero. */
     void setSoftLimitsEnabled(boolean enabled);
     void resetAngleEncoder();
     void openToPosition(double openPosition);

@@ -8,8 +8,7 @@ import frc.util.PIDFGains;
 
 public class rackAndPinionConstants {
     public static final ControllerLocation CONTROLLER_LOCATION = ControllerLocation.MOTOR;
-    public static final int motorID = 16; // TODO: real CAN ID (0 is shared with the hood and funnel motors)
-    // FIX: new. Starting gains for position control (volts per rotation of error) - TUNE ON THE ROBOT
+    public static final int motorID = 16; 
     public static final PIDFGains PID = new PIDFGains(1, 0, 0);
     public static final int currentLimit = 100;
     public static final int currentThreshhold = 80;
@@ -20,9 +19,11 @@ public class rackAndPinionConstants {
     public static final double STALL_TIME = 0.15;
     public static boolean isExtended = false;
     public static final double ShootTime = 5;
-    // FIX: was 50, which made the target 6 - 50*6 = -294 rotations. 0.5 = close halfway while shooting.
     public static final double rackAndPinionCloseAmoutWhenShooting = 0.5;
-
+    public static final double CYCLE_TIME_SECONDS = 0.5; // time at each position while cycling
+    public static final double CYCLE_HALF_SECONDS = 0.5; // time at half open while cycling
+    public static final double CYCLE_FULL_SECONDS = 0.5; // time fully open while cycling
+    public static final double GEAR_RATIO = 1;
     private static final Debouncer stallCurrentDebouncer = new Debouncer(STALL_TIME, DebounceType.kRising);
     private static final Debouncer stallEnchoderDebouncer = new Debouncer(STALL_TIME, DebounceType.kRising);
 
@@ -33,7 +34,6 @@ public class rackAndPinionConstants {
         HALF,
         CLOSE
     }
-    // FIX: start as CLOSE instead of null - updateElastic() calls .name() on it every loop
     public static rackAndPinionState currentPinionState = rackAndPinionState.CLOSE;
     public static double getCurrent(MarinersTalonFX motor) {
         return Math.abs(motor.getMotor().getStatorCurrent().getValueAsDouble());

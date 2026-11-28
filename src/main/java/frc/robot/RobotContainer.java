@@ -209,11 +209,11 @@ public class RobotContainer {
         }
         });
         extendHood = () -> 
-            new openHood(hood, () -> flyWheelConstants.shouldMAX)
+            Commands.runEnd(() -> hood.openToPercent(1), hood::close, hood)
             .beforeStarting(() -> ishoodopen = true)
             .withName("Extend hood");
         retractHood = () -> 
-            new openHood(hood, () -> flyWheelConstants.shouldMIN)
+            Commands.runEnd(hood::close, hood::close, hood)
             .beforeStarting(() -> ishoodopen = false)
             .withName("Retract hood");
 
@@ -335,7 +335,6 @@ public class RobotContainer {
                 flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kReverse)
             )
         );
-       
     }
     // #region Bindings
     public static void configureMechanismBindings() {

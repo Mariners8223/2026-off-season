@@ -1,5 +1,6 @@
 package frc.robot.subsystems.Shooter.flywheel;
 
+import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
 import edu.wpi.first.math.util.Units;
@@ -16,23 +17,24 @@ public class flyWheelConstants {
     public static final boolean IS_INVERTED = false;
     public static final boolean IS_FOLLOWER_INVERTED_FROM_LEAD = true; 
 
-    public static final double GEAR_RATIO = 1; // motor rotations per flywheel rotation. Max flywheel speed at 12V is about 6000 / 9 = ~670 RPM
+    public static final double GEAR_RATIO = 1; 
     public static final int CURRENT_LIMIT = 80;
     public static final int CURRENT_THRESHOLD = 100;
-    // Gains are set per motor rotation and multiplied by GEAR_RATIO, because the controller
-    // works in flywheel rotations per second. That keeps them right if GEAR_RATIO changes.
-    public static final double MOTOR_KV = 0.1132; 
-    public static final double MOTOR_KP = 0.16443; 
-    public static final double KS = 0.03245; // volts to overcome friction
-    public static final double KV = MOTOR_KV;
+
+
+    public static final double KS = 0.03245; 
+    public static final double KV = 0.1132;
     public static final double KA = 0.0070555;
-    public static final double KP = MOTOR_KP;
-    public static final PIDFGains PID = new PIDFGains(KP, 0, 0,KV);
+    public static final double KP = 0.16443;
+    public static final double A_MAX = (12 - KS) / KA;
+    public static final PIDFGains PID = new PIDFGains(KP, 0, 0, 0); // F = 0: feedforward is sent every loop
     public static final double RPM_TOLERANCE = 100;
-    public static final double CURRENT_WHEN_SHOOTING = 115; // TODO: find the number of current while shooting
+    public static final double CURRENT_WHEN_SHOOTING = 60; //test
+    public static final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(KS, KV, KA);
     public static double getCurrent(MarinersTalonFX motor) {
         return Math.abs(motor.getMotor().getStatorCurrent().getValueAsDouble());
     }
+
     private static final double[][] SHOT_TABLE = {//DISTANCE, HOOD ANGLE, RPM
         {1.8, 0.167, 1000},
         {2.3, 0.271, 1000},
@@ -56,15 +58,7 @@ public class flyWheelConstants {
             DISTANCE_TO_RPM.put(SHOT_TABLE[i][0], SHOT_TABLE[i][2]);
         }
     }
-    public static final double shouldMAX = 532523;
-    public static final double shouldMIN = 532351;
     public static double getHoodPercent(double distanceToHub) {
-        if (distanceToHub == shouldMAX) {
-            return 1;
-        }
-        if (distanceToHub == shouldMIN) {
-            return 0;
-        }
         return DISTANCE_TO_HOOD_PERCENT.get(distanceToHub);
     }
 

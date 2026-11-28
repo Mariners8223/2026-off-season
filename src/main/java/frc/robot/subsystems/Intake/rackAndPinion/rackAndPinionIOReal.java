@@ -3,7 +3,10 @@ package frc.robot.subsystems.Intake.rackAndPinion;
 import frc.util.MarinersController.MarinersTalonFX;
 import frc.util.MarinersController.MarinersController.ControlMode;
 
-import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
+import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.configs.SoftwareLimitSwitchConfigs;
+
+import edu.wpi.first.wpilibj.DriverStation;
 
 public class rackAndPinionIOReal implements rackAndPinionIO {
     private final MarinersTalonFX pinionMotor;
@@ -12,15 +15,14 @@ public class rackAndPinionIOReal implements rackAndPinionIO {
         pinionMotor = new MarinersTalonFX("pinionMotor", rackAndPinionConstants.CONTROLLER_LOCATION,
                 rackAndPinionConstants.motorID, rackAndPinionConstants.PID);
         pinionMotor.setCurrentLimits(rackAndPinionConstants.currentLimit, rackAndPinionConstants.currentThreshhold);
-        pinionMotor.setProfile(new Constraints(0.405, 0.2));
+        applyTalonSoftLimits();
+        pinionMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
+
     }
     public void resetAngleEncoder() {
         pinionMotor.resetMotorEncoder();
     }
     public void extendTo(double PinionRotation) {
-        //fix: NOTE (not changed): in Position mode the setProfile(...) in the constructor is ignored - MarinersController only
-        // uses the profile in ControlMode.ProfiledPosition. Do not just switch: with Constraints(0.405, 0.2) a 6-rotation
-        // extend would take ~15 s. Either delete setProfile or raise the constraints, then use ProfiledPosition.
         pinionMotor.setReference(PinionRotation, ControlMode.Position);
     }
     public void update(rackAndPinionInputs rackinputs) {
@@ -34,5 +36,17 @@ public class rackAndPinionIOReal implements rackAndPinionIO {
     }
     public void setDutyCycle(double dutyCycle) {
         pinionMotor.setDutyCycle(dutyCycle);
+    }
+    private void applyTalonSoftLimits() {
+        SoftwareLimitSwitchConfigs limits = new SoftwareLimitSwitchConfigs()
+            .withForwardSoftLimitThreshold(rackAndPinionConstants.pinionRotation * rackAndPinionConstants.GEAR_RATIO)
+            .withForwardSoftLimitEnable(true)
+            .withReverseSoftLimitThreshold(0)
+            .withReverseSoftLimitEnable(true);
+
+        StatusCode error = pinionMotor.getMotor().getConfigurator().apply(limits);
+        if (!error.isOK()) {
+            DriverStation.reportError("RackAndPinion: failed to set Talon soft limits: " + error, false);
+        }
     }
 }

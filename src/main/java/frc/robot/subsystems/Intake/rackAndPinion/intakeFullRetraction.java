@@ -19,6 +19,7 @@ public class intakeFullRetraction extends Command {
   // Called when the command is initially scheduled.
   @Override
   public void initialize() {
+    Pinion.clearStall();
     Pinion.retract();
   }
 

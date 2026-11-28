@@ -9,7 +9,7 @@ public interface flyWheelIO {
         double distanceToHub;
         double current;
     }
-    void setRPM(double RPM);
+    void setRPS(double setpointRps, double ffVolts);
     void update(flyWheelInputs inputs);
     void setVoltage(double volts);
     void setDutyCycle(double dutyCycle);

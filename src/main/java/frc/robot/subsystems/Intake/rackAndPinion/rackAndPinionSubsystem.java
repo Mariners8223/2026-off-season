@@ -14,6 +14,8 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     rackAndPinionInputsAutoLogged rackinputs = new rackAndPinionInputsAutoLogged();
     private final TunableNumber tuningDutyCycle = new TunableNumber("RackAndPinion/DutyCycle", 0);
     private final TunableNumber tuningPosition = new TunableNumber("RackAndPinion/Position Rotations", 0);
+    private boolean isStalled = false;
+    private boolean inPositionControl = false;
     
     public rackAndPinionSubsystem() {
         io = new rackAndPinionIOReal();
@@ -23,51 +25,77 @@ public class rackAndPinionSubsystem extends SubsystemBase {
         io.resetAngleEncoder();
     }
     public void extend() {
-        io.extendTo(rackAndPinionConstants.pinionRotation);
-        rackAndPinionConstants.currentPinionState = rackAndPinionConstants.currentPinionState.OPEN;
+        if (moveTo(rackAndPinionConstants.pinionRotation)) {
+            rackAndPinionConstants.currentPinionState = rackAndPinionState.OPEN;
+        }
     }
     public void extendTo(double position) {
-        io.extendTo(position);
-        rackAndPinionConstants.currentPinionState = rackAndPinionConstants.currentPinionState.HALF;
+        if (moveTo(position)) {
+            rackAndPinionConstants.currentPinionState = rackAndPinionState.HALF;
+        }
     }
     public void retract() {
-        io.extendTo(0);
-        rackAndPinionConstants.currentPinionState = rackAndPinionConstants.currentPinionState.CLOSE;
-
+        if (moveTo(0)) {
+            rackAndPinionConstants.currentPinionState = rackAndPinionState.CLOSE;
+        }
     }
-    /**
-     * Test mode: drive the rack and pinion from AdvantageScope (/Tuning/RackAndPinion/...).
-     * Editing DutyCycle runs open loop (capped at MAX_PINION_POWER).
-     * Editing Position Rotations goes to that motor position (clamped 0 = retracted to pinionRotation = extended).
-     * The stall check in periodic() still stops the motor.
-     */
+
+    // After a stall the motor stays off and new targets are ignored until clearStall().
+    private boolean moveTo(double position) {
+        if (isStalled) {
+            return false;
+        }
+        inPositionControl = true;
+        io.extendTo(position);
+        return true;
+    }
+    public void clearStall() {
+        isStalled = false;
+    }
+    public boolean isStalled() {
+        return isStalled;
+    }
+
+    public void setDutyCycle(double dutyCycle) {
+        inPositionControl = false;
+        io.setDutyCycle(dutyCycle);
+    }
+
     public Command tuningCommand() {
         return startRun(
             () -> {
                 tuningDutyCycle.markSeen();
                 tuningPosition.markSeen();
-                io.stop();
+                clearStall();
+                stop();
             },
             () -> {
                 if (tuningDutyCycle.hasChanged()) {
-                    io.setDutyCycle(MathUtil.clamp(tuningDutyCycle.get(), -rackAndPinionConstants.MAX_PINION_POWER, rackAndPinionConstants.MAX_PINION_POWER));
+                    setDutyCycle(MathUtil.clamp(tuningDutyCycle.get(), -rackAndPinionConstants.MAX_PINION_POWER, rackAndPinionConstants.MAX_PINION_POWER));
                 }
                 if (tuningPosition.hasChanged()) {
-                    io.extendTo(MathUtil.clamp(tuningPosition.get(), 0, rackAndPinionConstants.pinionRotation));
+                    moveTo(MathUtil.clamp(tuningPosition.get(), 0, rackAndPinionConstants.pinionRotation));
                 }
             })
-            .finallyDo(io::stop)
+            .finallyDo(this::stop)
             .withName("RackAndPinion Tuning");
     }
+
+    private void stop() {
+        inPositionControl = false;
+        io.stop();
+    }
+
     @Override
     public void periodic() {
         io.update(rackinputs);
-        //fix: CHANGE: added Logger.processInputs. REASON: the inputs were read but never logged, so the rack position,
-        // current and stall flags were missing from the logs and AdvantageKit replay could not reproduce this subsystem.
         Logger.processInputs("Intake/RackAndPinion", rackinputs);
-        if (rackinputs.currentStalled) {
-            io.stop();
+        // Only while holding a position, so duty-cycle tuning isn't cut off.
+        if (inPositionControl && rackinputs.currentStalled && !isStalled) {
+            isStalled = true;
+            stop();
         }
+        Logger.recordOutput("Intake/RackAndPinion/Stalled", isStalled);
     }
 
     public boolean isCurrentStalled() {
