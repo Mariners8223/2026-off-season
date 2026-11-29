@@ -152,21 +152,6 @@ public class RobotContainer {
         rollers = new Rollers();
 
         flyWheelSysID = new flyWheelSysID(flywheel);
-
-        // fix: CHANGE: vision no longer gets driveBase::reset. It gets yaw rate + tilt
-        // instead, for its rejection filters.
-        // REASON: vision calling reset() (which also reset the gyro) whenever it saw 3+
-        // tags is what made one bad frame
-        // ruin the whole match. Vision now only sends measurements to the pose
-        // estimator.
-        // fix: PREVIOUS VERSION (before the fix):
-        // vision = new Vision(driveBase::addVisionMeasurement, driveBase::getPose,
-        // driveBase::reset);
-        // fix: CHANGE: also passes getSecondsSinceOdometryUntrusted (collision / wheel
-        // slip detection, Orbit 1690 idea).
-        // fix: PREVIOUS VERSION (before the fix):
-        // vision = new Vision(driveBase::addVisionMeasurement, driveBase::getPose,
-        // driveBase::getYawRateDegPerSec, driveBase::getTiltDeg);
         vision = new Vision(driveBase::addVisionMeasurement, driveBase::getPose, driveBase::getYawRateDegPerSec,
                 driveBase::getTiltDeg,
                 driveBase::getSecondsSinceOdometryUntrusted);
