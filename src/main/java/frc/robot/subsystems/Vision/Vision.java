@@ -7,8 +7,7 @@ package frc.robot.subsystems.Vision;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Optional;
-//fix: PREVIOUS VERSION (before the fix):
-//    import java.util.function.Consumer;
+import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
