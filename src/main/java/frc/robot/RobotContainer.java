@@ -55,7 +55,6 @@ import frc.robot.subsystems.Intake.Rollers.RollerCommands;
 import frc.robot.subsystems.Intake.Rollers.RollerConstants;
 import frc.robot.subsystems.Intake.Rollers.Rollers;
 import frc.robot.subsystems.Intake.Rollers.rollersReverse;
-import frc.robot.subsystems.Intake.rackAndPinion.CycleIntake;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullExtension;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullRetraction;
 import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionSubsystem;
