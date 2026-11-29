@@ -55,6 +55,7 @@ import frc.robot.subsystems.Intake.Rollers.RollerCommands;
 import frc.robot.subsystems.Intake.Rollers.RollerConstants;
 import frc.robot.subsystems.Intake.Rollers.Rollers;
 import frc.robot.subsystems.Intake.Rollers.rollersReverse;
+import frc.robot.subsystems.Intake.rackAndPinion.Cycleintake;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullExtension;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullRetraction;
 import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionSubsystem;
@@ -244,11 +245,6 @@ public class RobotContainer {
                 new openHood(hood, () -> distanceFromHub()),
                 new AimDriving(driveBase, driveController, RobotContainer::getShootingAngle)
             ).withName("Shoot");
-        //fix: CHANGE: new. Manual shot that does NOT use the pose at all.
-        // REASON: the normal shot takes the hood angle, the flywheel RPM and the robot angle from the pose. If the pose
-        // is wrong, all three are wrong, and readyToShoot() now also refuses to feed when the pose is not confident.
-        // This shot uses a fixed distance (MANUAL_SHOOTING_DISTANCE) and does NOT take the drivetrain, so the driver
-        // keeps normal driving and aims by hand. It always works, even if vision is completely wrong.
         manualShoot = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
@@ -266,7 +262,7 @@ public class RobotContainer {
             .alongWith(new kickerOn(kicker))
             .withName("Feed");
         cycleIntakeWhileShooting = () ->
-            new CycleIntake(rackAndPinion)
+                new Cycleintake(rackAndPinion)
                 .alongWith(Commands.startEnd(() -> isCyclingIntake = true, () -> isCyclingIntake = false))
                 .until(() -> stopCyclingRequested)
                 .beforeStarting(() -> stopCyclingRequested = false)
@@ -294,9 +290,6 @@ public class RobotContainer {
         stopRollers = () ->
             Commands.runOnce(rollers::stopMotor, rollers)
                 .withName("Stop Rollers");
-        // hood1 = () ->
-        // Commands.runOnce(() -> hood.openToPosition(2), hood)
-        // .withName("hood Lerp");
         Test = () -> 
 
         // new openHood(hood, () -> 9999)
@@ -475,14 +468,6 @@ public class RobotContainer {
         }
     };
 
-    /**
-     * Runs in Test mode. Lets you drive every mechanism from AdvantageScope
-     * (NetworkTables "/Tuning/..."):
-     * duty cycle for each motor, position (rotations) for the hood and rack and
-     * pinion, RPM for the flywheel.
-     * A value is applied when you change it. Everything starts stopped and stops
-     * again when Test mode ends.
-     */
     public static Command getTuningCommand() {
         return Commands.parallel(
                 hood.tuningCommand(),
@@ -535,32 +520,9 @@ public class RobotContainer {
     // #region Shooting Helpers
     private static final Debouncer readyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);
 
-    /**
-     * //fix: CHANGE: two changes.
-     * 1. The angle check now checks if the ROBOT is aimed (the difference between
-     * where it should face and where it faces).
-     * REASON: it used to check |angleToHub()| < 2. angleToHub() is the direction
-     * from the robot to the hub ON THE
-     * FIELD, in radians, not how far the robot is from being aimed, and 2 was meant
-     * as degrees. So on blue it was
-     * almost always true (even when not aimed), and on red from the alliance zone
-     * (direction ~180 deg = 3.14 rad)
-     * it was almost never true.
-     * It now compares against getShootingAngle(), the same angle AimDriving turns
-     * the robot to.
-     * 2. In teleop it also needs vision.isPoseConfident() (Orbit 1690 idea).
-     * REASON: the hood, RPM and aim all come from the pose. If the pose is not
-     * confident we would shoot blind.
-     * In auto this check is skipped: the pose starts from the known auto start
-     * pose, and shootWhenReady
-     * feeds after 1.5 s anyway. If the pose is not confident in teleop, use the
-     * manual shot (cross).
-     * Every part is logged under "Shooter/" so you can see which one is blocking.
-     */
+
     public static boolean readyToShoot() {
-        // fix: PREVIOUS VERSION (before the fix):
-        // return readyToShootDebouncer.calculate(Math.abs(angleToHub()) <
-        // Constants.SHOOTING_ANGLE_TOLERANCE && hood.atAngle() && flywheel.atSpeed());
+
         double aimErrorDeg = Math
                 .toDegrees(MathUtil.angleModulus(getShootingAngle() - driveBase.getHeading().getRadians()));
         boolean aimed = Math.abs(aimErrorDeg) < Constants.SHOOTING_ANGLE_TOLERANCE;
@@ -577,8 +539,6 @@ public class RobotContainer {
         return readyToShootDebouncer.calculate(aimed && poseOk && hoodReady && flywheelReady);
     }
 
-    // fix: CHANGE: new. Ready check for the manual shot: only the hood and flywheel
-    // (no pose, no angle).
     private static final Debouncer manualReadyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);
 
     public static boolean manualReadyToShoot() {

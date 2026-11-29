@@ -40,7 +40,6 @@ public class rackAndPinionSubsystem extends SubsystemBase {
         }
     }
 
-    // After a stall the motor stays off and new targets are ignored until clearStall().
     private boolean moveTo(double position) {
         if (isStalled) {
             return false;
@@ -90,7 +89,6 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     public void periodic() {
         io.update(rackinputs);
         Logger.processInputs("Intake/RackAndPinion", rackinputs);
-        // Only while holding a position, so duty-cycle tuning isn't cut off.
         if (inPositionControl && rackinputs.currentStalled && !isStalled) {
             isStalled = true;
             stop();

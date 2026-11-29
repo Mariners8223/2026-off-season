@@ -20,9 +20,9 @@ public class rackAndPinionConstants {
     public static boolean isExtended = false;
     public static final double ShootTime = 5;
     public static final double rackAndPinionCloseAmoutWhenShooting = 0.5;
-    public static final double CYCLE_TIME_SECONDS = 0.5; // time at each position while cycling
-    public static final double CYCLE_HALF_SECONDS = 0.5; // time at half open while cycling
-    public static final double CYCLE_FULL_SECONDS = 0.5; // time fully open while cycling
+    public static final double CYCLE_TIME_SECONDS = 0.5;
+    public static final double CYCLE_HALF_SECONDS = 0.5; 
+    public static final double CYCLE_FULL_SECONDS = 0.5; 
     public static final double GEAR_RATIO = 1;
     private static final Debouncer stallCurrentDebouncer = new Debouncer(STALL_TIME, DebounceType.kRising);
     private static final Debouncer stallEnchoderDebouncer = new Debouncer(STALL_TIME, DebounceType.kRising);
