@@ -54,4 +54,7 @@ public class kickerSubsystem extends SubsystemBase {
             Logger.recordOutput("Shooter/Kicker/FFVolts", ffVolts);
         }
     }
+    public boolean atSpeed() {
+        return targetRPM > 0 && Math.abs(inputs.currentRPM - targetRPM) < kickerConstants.RPM_TRESHOLD;
+    }
 }

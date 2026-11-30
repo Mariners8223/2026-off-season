@@ -22,5 +22,6 @@ public class kickerConstants {
     public static final double KP = 0;
     public static final PIDFGains PIDFGains = new PIDFGains(KP,0,0,0);
     public static final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(KS, KV);
+    public static final double RPM_TRESHOLD = 50;
 
 }

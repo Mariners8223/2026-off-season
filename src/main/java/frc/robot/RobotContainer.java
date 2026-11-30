@@ -514,14 +514,17 @@ public class RobotContainer {
         boolean poseOk = DriverStation.isAutonomous() || vision.isPoseConfident();
         boolean hoodReady = hood.atAngle();
         boolean flywheelReady = flywheel.atSpeed();
+        boolean kickerReady = kicker.atSpeed();
 
         Logger.recordOutput("Shooter/Aim Error deg", aimErrorDeg);
         Logger.recordOutput("Shooter/Ready/Aimed", aimed);
         Logger.recordOutput("Shooter/Ready/Pose OK", poseOk);
         Logger.recordOutput("Shooter/Ready/Hood", hoodReady);
         Logger.recordOutput("Shooter/Ready/Flywheel", flywheelReady);
+        Logger.recordOutput("Shooter/Ready/Kicker", kickerReady);
 
-        return readyToShootDebouncer.calculate(aimed && poseOk && hoodReady && flywheelReady);
+
+        return readyToShootDebouncer.calculate(aimed && poseOk && hoodReady && flywheelReady && kickerReady);
     }
 
     private static final Debouncer manualReadyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);

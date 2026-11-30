@@ -12,9 +12,8 @@ import edu.wpi.first.units.measure.Voltage;
 public class flyWheelsubsystem extends SubsystemBase {
     private final flyWheelIO io;
     private final flyWheelInputsAutoLogged inputs = new flyWheelInputsAutoLogged();
-    private double targetRPM = 0; // 0 = closed loop off
+    private double targetRPM = 0; 
     private double lastSetpointRps = 0;
-    private final TunableNumber tuningDutyCycle = new TunableNumber("Flywheel/DutyCycle", 0);
     private final TunableNumber tuningRPM = new TunableNumber("Flywheel/RPM", 0);
 
     public flyWheelsubsystem() {
@@ -48,15 +47,11 @@ public class flyWheelsubsystem extends SubsystemBase {
     public Command tuningCommand() {
         return startRun(
             () -> {
-                tuningDutyCycle.markSeen();
                 tuningRPM.markSeen();
                 stop();
             },
             () -> {
-                if (tuningDutyCycle.hasChanged()) {
-                    targetRPM = 0;
-                    io.setDutyCycle(MathUtil.clamp(tuningDutyCycle.get(), -1, 1));
-                }
+
                 if (tuningRPM.hasChanged()) {
                     setRPM(tuningRPM.get());
                 }
@@ -86,4 +81,5 @@ public class flyWheelsubsystem extends SubsystemBase {
         targetRPM = 0;
         io.setVoltage(voltage.in(Volts));
     }
+
 }

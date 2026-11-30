@@ -26,4 +26,7 @@ public class kickerIOReal implements kickerIO {
     public void update(kickerIOInputs inputs) {
         inputs.currentRPM = leadMotor.getVelocity() * 60;
     }
+    public void stop() {
+        
+    }
 }
