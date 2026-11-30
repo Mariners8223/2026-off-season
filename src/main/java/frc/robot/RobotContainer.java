@@ -66,6 +66,8 @@ import frc.robot.subsystems.Shooter.flywheel.flyWheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 import frc.robot.subsystems.Shooter.hood.hoodConstants;
 import frc.robot.subsystems.Shooter.hood.hoodSubsystem;
+import frc.robot.subsystems.Shooter.kicker.KickerSysid;
+import frc.robot.subsystems.Shooter.kicker.KickerSysid;
 import frc.robot.subsystems.Shooter.kicker.kickerSubsystem;
 import frc.util.HubTracker;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelSysID;
@@ -111,7 +113,7 @@ public class RobotContainer {
     public static HashMap<String, Command> mirroredAutoMap = new HashMap<>();
 
     public static flyWheelSysID flyWheelSysID;
-
+    public static KickerSysid kickerSysID;
     // #region Premade Commands
     public static Supplier<Command> intakeWithSlowDrive;
     public static Supplier<Command> extendIntake;
@@ -162,6 +164,7 @@ public class RobotContainer {
         configureMechanismBindings();
         configureDriveBindings();
         configureChoosers();
+        configureKickerSYSID();
         // configureShooterSYSID();
     }
     
@@ -310,6 +313,16 @@ public class RobotContainer {
                 flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kReverse),
                 flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kForward),
                 flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kReverse)
+            )
+        );
+    }
+        public static void configureKickerSYSID(){
+        driveController.circle().whileTrue(
+            new SequentialCommandGroup(
+                kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kForward),
+                kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kReverse),
+                kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kForward),
+                kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kReverse)
             )
         );
     }

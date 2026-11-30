@@ -57,4 +57,8 @@ public class kickerSubsystem extends SubsystemBase {
     public boolean atSpeed() {
         return targetRPM > 0 && Math.abs(inputs.currentRPM - targetRPM) < kickerConstants.RPM_TRESHOLD;
     }
+    public void setVoltage(double voltage) {
+        targetRPM =0;
+        io.setVolatge(voltage);
+    }
 }

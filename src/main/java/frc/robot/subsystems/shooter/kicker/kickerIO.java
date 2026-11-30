@@ -10,5 +10,5 @@ public interface kickerIO {
     }
     void setRPS(double setpointRps, double ffVolts);
     void update(kickerIOInputs inputs);
-    void stop();
+    void setVolatge(double voltage);
 }
