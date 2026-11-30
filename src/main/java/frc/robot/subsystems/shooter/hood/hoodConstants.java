@@ -5,7 +5,6 @@ import frc.util.PIDFGains;
 
 public class hoodConstants {
     public static final ControllerLocation CONTROLLER_LOCATION = ControllerLocation.RIO;
-    //fix: CHANGE: new constant. The PID's "at setpoint" tolerance, in HOOD rotations (0.002 = about 0.7 degrees).
     public static final double PID_TOLERANCE_IN_HOOD_ROTATIONS = 0.002;
 
     public static final PIDFGains PID = new PIDFGains(20, 0, 0, 0, PID_TOLERANCE_IN_HOOD_ROTATIONS, 0);
@@ -18,7 +17,7 @@ public class hoodConstants {
     public static final double GEAR_RATIO = 60;
 
     public static final double MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS = 0.37;
-    public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.01;
+    public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.005;
 
     public static final double HOMING_DUTY_CYCLE = 0.1; 
     public static final double HOMING_CURRENT_THRESHOLD_AMPS = 30; 

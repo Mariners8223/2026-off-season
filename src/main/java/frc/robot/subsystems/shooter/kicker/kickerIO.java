@@ -5,8 +5,9 @@ import org.littletonrobotics.junction.AutoLog;
 public interface kickerIO {
     @AutoLog
     public class kickerIOInputs {
-        double velocity;
+
+        double currentRPM;
     }
-    void setDutyCycle(double dutyCycle);
+    void setRPS(double setpointRps, double ffVolts);
     void update(kickerIOInputs inputs);
 }

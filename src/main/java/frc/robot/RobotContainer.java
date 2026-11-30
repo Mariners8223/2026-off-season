@@ -10,7 +10,7 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import org.json.simple.parser.ParseException;
 import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.auto.NamedCommands; // FIX: needed to register the autos' named commands
+import com.pathplanner.lib.auto.NamedCommands; 
 import com.pathplanner.lib.commands.PathPlannerAuto;
 import com.pathplanner.lib.path.GoalEndState;
 import com.pathplanner.lib.path.PathConstraints;
@@ -18,7 +18,7 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.util.FileVersionException;
 import com.pathplanner.lib.util.FlippingUtil;
 import java.io.IOException;
-import edu.wpi.first.math.MathUtil; //fix: CHANGE: new import, used by readyToShoot()
+import edu.wpi.first.math.MathUtil; 
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -128,7 +128,7 @@ public class RobotContainer {
     public static Supplier<Command> warmpupshooterAutoTrench;
     public static Supplier<Command> aimAtHub;
     public static Supplier<Command> shootWhenReady;
-    public static Supplier<Command> manualShoot; // fix: CHANGE: new, the manual shot (cross button)
+    public static Supplier<Command> manualShoot; 
     public static Supplier<Command> startRollers;
     public static Supplier<Command> stopRollers;
     public static Supplier<Command> Test;
@@ -397,7 +397,7 @@ public class RobotContainer {
                 mirroredAutoMap.put(autoName, mirrored);
             } catch (Exception e) {
                 DriverStation.reportError("Skipping broken auto '" + autoName + "': " + e.getMessage(),
-                        e.getStackTrace()); //
+                        e.getStackTrace()); 
             }
         }
 

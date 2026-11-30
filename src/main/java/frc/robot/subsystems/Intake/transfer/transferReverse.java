@@ -13,7 +13,6 @@ public class transferReverse extends Command {
   public transferReverse(transferSubsystem transfer) {
     this.transfer = transfer;
     addRequirements(transfer);
-    // Use addRequirements() here to declare subsystem dependencies.
   }
 
   // Called when the command is initially scheduled.
