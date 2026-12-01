@@ -15,5 +15,5 @@ public class kickerConstants {
     public static final int FOLLOW_MOTOR_ID = 22;
     public static final boolean LEAD_MOTOR_IS_INVERTED = true;
     public static final boolean FOLLOW_MOTOR_INVERTED_FROM_LEAD = true;
-    public static final double DUTY_CYCLE = 0.7;
+    public static final double DUTY_CYCLE = 0.5;
 }
