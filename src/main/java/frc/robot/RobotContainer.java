@@ -280,15 +280,17 @@ public class RobotContainer {
         stopRollers = () ->
             Commands.runOnce(rollers::stopMotor, rollers)
                 .withName("Stop Rollers");
-        // Bound to holding R1: flywheel at the SmartDashboard RPM (Tuning/Flywheel/RPM),
-        // hood at the SmartDashboard percent (Tuning/Hood/Percent), kicker at
-        // kickerConstants.DUTY_CYCLE and transfer on. Letting go stops everything and closes the hood.
+        // Bound to holding R1. The flywheel (SmartDashboard Tuning/Flywheel/RPM) and the hood
+        // (SmartDashboard Tuning/Hood/Percent) start right away. The kicker (kickerConstants.DUTY_CYCLE)
+        // and transfer wait until the flywheel is at speed and the hood is in position
+        // (manualReadyToShoot), then keep feeding until R1 is let go.
+        // Letting go stops everything and closes the hood.
         Test = () ->
             Commands.parallel(
                 new flyWheelCommand(flywheel, flywheel::getDashboardRPM),
                 new openHood(hood, hood::getDashboardPercent),
-                new kickerOn(kicker),
-                new transferOn(transfer)
+                Commands.waitUntil(RobotContainer::manualReadyToShoot)
+                    .andThen(feed.get())
                 // new RollerCommands(rollers)
             ).withName("test");
         }
@@ -368,7 +370,7 @@ public class RobotContainer {
         // new Trigger(() ->(getPreWarm() && !isShooting))
         // .whileTrue(warmpupshooterMin.get());
 
-        // Hold R1: flywheel + hood from SmartDashboard, kicker and transfer on (see Test above).
+        // Hold R1: flywheel + hood from SmartDashboard, then kicker and transfer once ready (see Test above).
         driveController.R1().whileTrue(Test.get());
 
     }
