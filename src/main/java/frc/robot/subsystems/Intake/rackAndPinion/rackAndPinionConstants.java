@@ -2,6 +2,7 @@ package frc.robot.subsystems.Intake.rackAndPinion;
 
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
+import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import frc.util.MarinersController.MarinersTalonFX;
 import frc.util.MarinersController.MarinersController.ControllerLocation;
 import frc.util.PIDFGains;
@@ -9,12 +10,12 @@ import frc.util.PIDFGains;
 public class rackAndPinionConstants {
     public static final ControllerLocation CONTROLLER_LOCATION = ControllerLocation.MOTOR;
     public static final int motorID = 16; 
-    public static final PIDFGains PID = new PIDFGains(1, 0, 0);
-    public static final int currentLimit = 100;
-    public static final int currentThreshhold = 80;
-    public static final double MAX_PINION_POWER = 0.1;
-    public static final double pinionRotation = 6;
-    public static final double STALL_CURRENT = 60;
+    public static final PIDFGains PID = new PIDFGains(7, 0, 0,0.047);
+    public static final int currentLimit = 50;
+    public static final int currentThreshhold = 40;
+    public static final double MAX_PINION_DUTYCYCLE = 0.34;
+    public static final double pinionRotation = -34;
+    public static final double STALL_CURRENT = 30;
     public static final double STALL_POSITION_CHANGE = 0.002; 
     public static final double STALL_TIME = 0.15;
     public static boolean isExtended = false;
@@ -24,6 +25,13 @@ public class rackAndPinionConstants {
     public static final double CYCLE_HALF_SECONDS = 0.5; 
     public static final double CYCLE_FULL_SECONDS = 0.5; 
     public static final double GEAR_RATIO = 1;
+    public static final double MOTOR_FREE_SPEED_RPS = 6000.0 / 60.0;   
+    public static final double MAX_VELOCITY =                          
+        MAX_PINION_DUTYCYCLE * MOTOR_FREE_SPEED_RPS / GEAR_RATIO;
+    public static final double MAX_ACCEL = MAX_VELOCITY * 3;           
+    public static final TrapezoidProfile.Constraints PROFILE_CONSTRAINTS =
+        new TrapezoidProfile.Constraints(MAX_VELOCITY, MAX_ACCEL);
+
     private static final Debouncer stallCurrentDebouncer = new Debouncer(STALL_TIME, DebounceType.kRising);
     private static final Debouncer stallEnchoderDebouncer = new Debouncer(STALL_TIME, DebounceType.kRising);
 

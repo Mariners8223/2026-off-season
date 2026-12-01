@@ -66,8 +66,8 @@ import frc.robot.subsystems.Shooter.flywheel.flyWheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 import frc.robot.subsystems.Shooter.hood.hoodConstants;
 import frc.robot.subsystems.Shooter.hood.hoodSubsystem;
-import frc.robot.subsystems.Shooter.kicker.KickerSysid;
-import frc.robot.subsystems.Shooter.kicker.KickerSysid;
+// import frc.robot.subsystems.Shooter.kicker.KickerSysid;
+// import frc.robot.subsystems.Shooter.kicker.KickerSysid;
 import frc.robot.subsystems.Shooter.kicker.kickerSubsystem;
 import frc.util.HubTracker;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelSysID;
@@ -113,7 +113,7 @@ public class RobotContainer {
     public static HashMap<String, Command> mirroredAutoMap = new HashMap<>();
 
     public static flyWheelSysID flyWheelSysID;
-    public static KickerSysid kickerSysID;
+    // public static KickerSysid kickerSysID;
     // #region Premade Commands
     public static Supplier<Command> intakeWithSlowDrive;
     public static Supplier<Command> extendIntake;
@@ -164,7 +164,7 @@ public class RobotContainer {
         configureMechanismBindings();
         configureDriveBindings();
         configureChoosers();
-        configureKickerSYSID();
+        // configureKickerSYSID();
         // configureShooterSYSID();
     }
     
@@ -306,29 +306,29 @@ public class RobotContainer {
     }
     // #endregion
     
-    public static void configureShooterSYSID(){
-        driveController.circle().whileTrue(
-            new SequentialCommandGroup(
-                flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kForward),
-                flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kReverse),
-                flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kForward),
-                flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kReverse)
-            )
-        );
-    }
-        public static void configureKickerSYSID(){
-        driveController.circle().whileTrue(
-            new SequentialCommandGroup(
-                kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kForward),
-                kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kReverse),
-                kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kForward),
-                kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kReverse)
-            )
-        );
-    }
+    // public static void configureShooterSYSID(){
+    //     driveController.circle().whileTrue(
+    //         new SequentialCommandGroup(
+    //             flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kForward),
+    //             flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kReverse),
+    //             flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kForward),
+    //             flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kReverse)
+    //         )
+    //     );
+    // }
+    //     public static void configureKickerSYSID(){
+    //     driveController.circle().whileTrue(
+    //         new SequentialCommandGroup(
+    //             kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kForward),
+    //             kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kReverse),
+    //             kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kForward),
+    //             kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kReverse)
+    //         )
+    //     );
+    // }
     // #region Bindings
     public static void configureMechanismBindings() {
-        //  driveController.L1().whileTrue(intakeWithSlowDrive.get());
+        // driveController.L1().whileTrue(intakeWithSlowDrive.get());
         // driveController.L2().whileTrue(pass.get());
 
         // driveController.R1().whileTrue(shoot.get());
@@ -354,6 +354,8 @@ public class RobotContainer {
         // }
         // })
         // );
+
+
         // driveController.R1().whileTrue(Flywheel.get());
         // new Trigger(() -> rackAndPinion.isJammed() && intakeExtended)
         // .onTrue(retractIntake.get());
@@ -363,35 +365,35 @@ public class RobotContainer {
         // .whileTrue(warmpupshooterMin.get());
         // new Trigger(() ->(getPreWarm() && !isShooting))
         // .whileTrue(warmpupshooterMin.get());
-        driveController.R1().whileTrue(Test.get());
+        // driveController.R1().whileTrue(Test.get());
 
     }
 
     public static void configureDriveBindings() {
         // new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
-        // new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
-        //         new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
-        //                 driveBase::removeDefaultCommand)
-        //                 .ignoringDisable(true));
+        new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
+                new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
+                        driveBase::removeDefaultCommand)
+                        .ignoringDisable(true));
 
         driveController.PS().onTrue(driveBase.resetOnlyDirection());
 
-        // driveController.povRight().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.RIGHT));
-        // driveController.povLeft().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.LEFT));
-        // driveController.povUp().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.FORWARD));
-        // driveController.povDown().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.BACKWARDS));
-        // driveController.povUpLeft().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.FRONT_LEFT));
-        // driveController.povUpRight().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.FRONT_RIGHT));
-        // driveController.povDownLeft().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.BACK_LEFT));
-        // driveController.povDownRight().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.BACK_RIGHT));
+        driveController.povRight().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.RIGHT));
+        driveController.povLeft().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.LEFT));
+        driveController.povUp().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.FORWARD));
+        driveController.povDown().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.BACKWARDS));
+        driveController.povUpLeft().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.FRONT_LEFT));
+        driveController.povUpRight().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.FRONT_RIGHT));
+        driveController.povDownLeft().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.BACK_LEFT));
+        driveController.povDownRight().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.BACK_RIGHT));
     }
 
     // #endregion

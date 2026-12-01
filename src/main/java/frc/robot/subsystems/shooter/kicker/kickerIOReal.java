@@ -11,10 +11,13 @@ public class kickerIOReal implements kickerIO {
         leadMotor.setMotorInverted(kickerConstants.LEAD_MOTOR_IS_INVERTED);
         leadMotor.setMotorIdleMode(false);
         leadMotor.setCurrentLimits(kickerConstants.LEAD_MOTOR_CURRENT_LIMIT, kickerConstants.LEAD_MOTOR_CURRENT_THRESHOLD);
+        leadMotor.setPIDF(kickerConstants.PIDFGains);
         followMotor = new MarinersSparkBase("Kicker/Front Motor", kickerConstants.CONTROLLER_LOCATION, kickerConstants.FOLLOW_MOTOR_ID, true, kickerConstants.MOTOR_TYPE);
         followMotor.setMotorIdleMode(false);
         followMotor.setCurrentLimits(kickerConstants.LEAD_MOTOR_CURRENT_LIMIT, kickerConstants.LEAD_MOTOR_CURRENT_THRESHOLD);
         followMotor.setMotorAsFollower(leadMotor, kickerConstants.FOLLOW_MOTOR_INVERTED_FROM_LEAD);
+        followMotor.setPIDF(kickerConstants.PIDFGains);
+
     }
 
     @Override

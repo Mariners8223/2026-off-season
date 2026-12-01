@@ -19,6 +19,7 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     
     public rackAndPinionSubsystem() {
         io = new rackAndPinionIOReal();
+        resetAngleEncoder();
     }
     
     public void resetAngleEncoder(){
@@ -70,7 +71,7 @@ public class rackAndPinionSubsystem extends SubsystemBase {
             },
             () -> {
                 if (tuningDutyCycle.hasChanged()) {
-                    setDutyCycle(MathUtil.clamp(tuningDutyCycle.get(), -rackAndPinionConstants.MAX_PINION_POWER, rackAndPinionConstants.MAX_PINION_POWER));
+                    setDutyCycle(MathUtil.clamp(tuningDutyCycle.get(), -rackAndPinionConstants.MAX_PINION_DUTYCYCLE, rackAndPinionConstants.MAX_PINION_DUTYCYCLE));
                 }
                 if (tuningPosition.hasChanged()) {
                     moveTo(MathUtil.clamp(tuningPosition.get(), 0, rackAndPinionConstants.pinionRotation));

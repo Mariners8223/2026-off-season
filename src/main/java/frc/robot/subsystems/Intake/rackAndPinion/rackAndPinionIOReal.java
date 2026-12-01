@@ -6,6 +6,7 @@ import frc.util.MarinersController.MarinersController.ControlMode;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.configs.SoftwareLimitSwitchConfigs;
 
+import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.wpilibj.DriverStation;
 
 public class rackAndPinionIOReal implements rackAndPinionIO {
@@ -17,13 +18,13 @@ public class rackAndPinionIOReal implements rackAndPinionIO {
         pinionMotor.setCurrentLimits(rackAndPinionConstants.currentLimit, rackAndPinionConstants.currentThreshhold);
         applyTalonSoftLimits();
         pinionMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
-
+pinionMotor.setProfile(new TrapezoidProfile.Constraints(rackAndPinionConstants.MAX_VELOCITY, rackAndPinionConstants.MAX_ACCEL));
     }
     public void resetAngleEncoder() {
         pinionMotor.resetMotorEncoder();
     }
     public void extendTo(double PinionRotation) {
-        pinionMotor.setReference(PinionRotation, ControlMode.Position);
+        pinionMotor.setReference(PinionRotation, ControlMode.ProfiledPosition);
     }
     public void update(rackAndPinionInputs rackinputs) {
         rackinputs.PinionRotation = rackAndPinionConstants.getEnchoder(pinionMotor);
@@ -38,11 +39,11 @@ public class rackAndPinionIOReal implements rackAndPinionIO {
         pinionMotor.setDutyCycle(dutyCycle);
     }
     private void applyTalonSoftLimits() {
-        SoftwareLimitSwitchConfigs limits = new SoftwareLimitSwitchConfigs()
-            .withForwardSoftLimitThreshold(rackAndPinionConstants.pinionRotation * rackAndPinionConstants.GEAR_RATIO)
-            .withForwardSoftLimitEnable(true)
-            .withReverseSoftLimitThreshold(0)
-            .withReverseSoftLimitEnable(true);
+    SoftwareLimitSwitchConfigs limits = new SoftwareLimitSwitchConfigs()
+        .withForwardSoftLimitThreshold(0)
+        .withForwardSoftLimitEnable(true)
+        .withReverseSoftLimitThreshold(rackAndPinionConstants.pinionRotation)
+        .withReverseSoftLimitEnable(true);
 
         StatusCode error = pinionMotor.getMotor().getConfigurator().apply(limits);
         if (!error.isOK()) {
