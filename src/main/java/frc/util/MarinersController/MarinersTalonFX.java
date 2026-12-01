@@ -228,7 +228,8 @@ public class MarinersTalonFX extends MarinersController {
         motorOutputConfig.PeakReverseDutyCycle = -Math.abs(min / 12);
 
         config.Voltage.PeakForwardVoltage = max;
-        config.Voltage.PeakReverseVoltage = Math.abs(min);
+        // Signed lower clamp: must be negative, or every voltage request gets pushed up to this value
+        config.Voltage.PeakReverseVoltage = -Math.abs(min);
 
         StatusCode error = motor.getConfigurator().apply(config);
         reportError("Error setting max and min output", error);

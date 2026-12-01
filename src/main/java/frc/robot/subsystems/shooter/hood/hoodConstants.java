@@ -16,8 +16,9 @@ public class hoodConstants {
     public static final double TUNING_MAX_DUTY_CYCLE = HOOD_SPEED / 12;
     public static final double GEAR_RATIO = 60;
 
-    public static final double MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS = 0.37;
-    public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.05;
+    // Despite the names, these are HOOD rotations (after GEAR_RATIO), since getPosition() already divides by GEAR_RATIO.
+    public static final double MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS = 0.39;
+    public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.01;
 
     public static final double HOMING_DUTY_CYCLE = 0.1; 
     public static final double HOMING_CURRENT_THRESHOLD_AMPS = 30; 

@@ -282,15 +282,17 @@ public class RobotContainer {
                 .withName("Stop Rollers");
         // Bound to holding R1. The flywheel (SmartDashboard Tuning Flywheel RPM) and the hood
         // (SmartDashboard Tuning Hood Percent) start right away. The kicker (kickerConstants.DUTY_CYCLE)
-        // and transfer wait until the flywheel is at speed and the hood is in position
-        // (manualReadyToShoot), then keep feeding until R1 is let go.
+        // and transfer wait until the flywheel is within RPM_TOLERANCE and the hood is in position
+        // (manualReadyToShoot), then feed. If the RPM drops below FEED_DROP_FRACTION of the target,
+        // feeding pauses until the flywheel is back at speed, then resumes. Repeats until R1 is let go.
         // Letting go stops everything and closes the hood.
         Test = () ->
             Commands.parallel(
                 new flyWheelCommand(flywheel, flywheel::getDashboardRPM),
                 new openHood(hood, hood::getDashboardPercent),
-                Commands.waitUntil(RobotContainer::manualReadyToShoot)
-                    .andThen(feed.get())
+                Commands.repeatingSequence(
+                    Commands.waitUntil(RobotContainer::manualReadyToShoot),
+                    feed.get().until(() -> !flywheel.keepFeeding()))
                 // new RollerCommands(rollers)
             ).withName("test");
         }

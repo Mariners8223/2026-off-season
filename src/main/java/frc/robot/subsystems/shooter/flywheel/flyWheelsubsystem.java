@@ -40,6 +40,14 @@ public class flyWheelsubsystem extends SubsystemBase {
         return targetRPM > 0 && Math.abs(inputs.currentRPM - targetRPM) < flyWheelConstants.RPM_TOLERANCE;
     }
 
+    /**
+     * True while the flywheel is close enough to keep feeding (looser than atSpeed, so one ball
+     * going through doesn't cut the feed). Feeding pauses when this goes false.
+     */
+    public boolean keepFeeding() {
+        return targetRPM > 0 && inputs.currentRPM >= targetRPM * (1 - flyWheelConstants.FEED_DROP_FRACTION);
+    }
+
     public double getCurrent() {
         return inputs.current;
     }
@@ -79,6 +87,7 @@ public class flyWheelsubsystem extends SubsystemBase {
         }
         Logger.recordOutput("Shooter/Flywheel/TargetRPM", targetRPM);
         Logger.recordOutput("Shooter/Flywheel/AtSpeed", atSpeed());
+        Logger.recordOutput("Shooter/Flywheel/KeepFeeding", keepFeeding());
     }
 
     public void setVoltage(Voltage voltage) {
