@@ -15,13 +15,5 @@ public class kickerConstants {
     public static final int FOLLOW_MOTOR_ID = 22;
     public static final boolean LEAD_MOTOR_IS_INVERTED = true;
     public static final boolean FOLLOW_MOTOR_INVERTED_FROM_LEAD = true;
-    public static final double KICKER_EJECT_SPEED = -0.8;
-    public static final double RPM = 3000;
-    public static final double KS = 0;
-    public static final double KV = 0;
-    public static final double KP = 0;
-    public static final PIDFGains PIDFGains = new PIDFGains(KP,0,0,0);
-    public static final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(KS, KV);
-    public static final double RPM_TRESHOLD = 50;
-
+    public static final double DUTY_CYCLE = 0.7;
 }

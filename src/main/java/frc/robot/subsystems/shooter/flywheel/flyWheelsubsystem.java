@@ -72,7 +72,6 @@ public class flyWheelsubsystem extends SubsystemBase {
             io.setRPS(setpointRps, ffVolts);
             Logger.recordOutput("Shooter/Flywheel/FFVolts", ffVolts);
         }
-
         Logger.recordOutput("Shooter/Flywheel/TargetRPM", targetRPM);
         Logger.recordOutput("Shooter/Flywheel/AtSpeed", atSpeed());
     }

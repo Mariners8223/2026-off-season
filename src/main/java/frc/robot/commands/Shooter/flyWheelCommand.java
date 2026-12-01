@@ -4,6 +4,7 @@
 
 package frc.robot.commands.Shooter;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -14,11 +15,11 @@ import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 /* You should consider using the more terse Command factories API instead https://docs.wpilib.org/en/stable/docs/software/commandbased/organizing-command-based.html#defining-commands */
 public class flyWheelCommand extends Command {
   private final flyWheelsubsystem flywheel;
-  private DoubleSupplier DistanceToHub;
+  private DoubleSupplier rPM;
   /** Creates a new flyWheelCommand. */
-  public flyWheelCommand(flyWheelsubsystem flywheel, DoubleSupplier distanceToHub) {
+  public flyWheelCommand(flyWheelsubsystem flywheel, DoubleSupplier RPM) {
     this.flywheel = flywheel;
-    this.DistanceToHub=distanceToHub;
+    this.rPM= RPM;
     addRequirements(flywheel);
   }
 
@@ -28,7 +29,7 @@ public class flyWheelCommand extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
-    flywheel.setRPM(flyWheelConstants.getRPM(DistanceToHub.getAsDouble()));
+    flywheel.setRPM(flyWheelConstants.getRPM(rPM.getAsDouble()));
   }
 
   // Called once the command ends or is interrupted.

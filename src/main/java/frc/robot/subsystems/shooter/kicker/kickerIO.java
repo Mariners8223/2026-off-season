@@ -8,7 +8,7 @@ public interface kickerIO {
 
         double currentRPM;
     }
-    void setRPS(double setpointRps, double ffVolts);
+    void setDutyCycle(double DutyCycle);
     void update(kickerIOInputs inputs);
     void setVolatge(double voltage);
 }

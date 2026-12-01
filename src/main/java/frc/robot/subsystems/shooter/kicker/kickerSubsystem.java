@@ -13,31 +13,25 @@ import frc.util.TunableNumber;
 public class kickerSubsystem extends SubsystemBase {
     private final kickerIO io;
     private final kickerIOInputsAutoLogged inputs = new kickerIOInputsAutoLogged();
-    private double targetRPM = 0;
-    private final TunableNumber tuningRPM = new TunableNumber("Kicker/RPM", 0);
+    private final TunableNumber tuningDutyCycle = new TunableNumber("Kicker/DutyCycle", 0);
     public kickerSubsystem() {
         io = new kickerIOReal();
     }
-    public void setRPM(double rpm) {
-        if (rpm <= 0) {
-            stop();
-            return;
-        }
-        targetRPM = rpm;
+    public void setDutyCycle(double dutyCycle) {
+        io.setDutyCycle(dutyCycle);
     }
     public void stop() {
-        targetRPM = 0;
-        io.setRPS(0, 0);  
+        io.setDutyCycle(0);  
     }
     public Command tuningCommand() {
         return startRun(
             () -> {
-                tuningRPM.markSeen();
+                tuningDutyCycle.markSeen();
                 stop();
             },
             () -> {
-                if (tuningRPM.hasChanged()) {
-                    setRPM(tuningRPM.get());
+                if (tuningDutyCycle.hasChanged()) {
+                    setDutyCycle(tuningDutyCycle.get());
                 }
             })
             .finallyDo(this::stop)
@@ -47,18 +41,9 @@ public class kickerSubsystem extends SubsystemBase {
     public void periodic() {
         io.update(inputs);
         Logger.processInputs("Shooter/Kicker", inputs);
-        if (targetRPM > 0) {
-            double setpointRps = targetRPM / 60.0;
-            double ffVolts = kickerConstants.feedforward.calculateWithVelocities(setpointRps, setpointRps);
-            io.setRPS(setpointRps, ffVolts);
-            Logger.recordOutput("Shooter/Kicker/FFVolts", ffVolts);
-        }
     }
-    public boolean atSpeed() {
-        return targetRPM > 0 && Math.abs(inputs.currentRPM - targetRPM) < kickerConstants.RPM_TRESHOLD;
-    }
+
     public void setVoltage(double voltage) {
-        targetRPM =0;
         io.setVolatge(voltage);
     }
 }

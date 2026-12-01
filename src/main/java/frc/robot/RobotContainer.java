@@ -352,8 +352,7 @@ public class RobotContainer {
         // else {
         // CommandScheduler.getInstance().schedule(toggleIntake.get());
         // }
-        // })
-        // );
+        // });
 
 
         // driveController.R1().whileTrue(Flywheel.get());
@@ -371,29 +370,29 @@ public class RobotContainer {
 
     public static void configureDriveBindings() {
         // new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
-        new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
-                new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
-                        driveBase::removeDefaultCommand)
-                        .ignoringDisable(true));
+        // new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
+        //         new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
+        //                 driveBase::removeDefaultCommand)
+        //                 .ignoringDisable(true));
 
-        driveController.PS().onTrue(driveBase.resetOnlyDirection());
+        // driveController.PS().onTrue(driveBase.resetOnlyDirection());
 
-        driveController.povRight().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.RIGHT));
-        driveController.povLeft().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.LEFT));
-        driveController.povUp().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.FORWARD));
-        driveController.povDown().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.BACKWARDS));
-        driveController.povUpLeft().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.FRONT_LEFT));
-        driveController.povUpRight().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.FRONT_RIGHT));
-        driveController.povDownLeft().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.BACK_LEFT));
-        driveController.povDownRight().whileTrue(new MinorAdjust(driveBase,
-        AdjustmentDirection.BACK_RIGHT));
+        // driveController.povRight().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.RIGHT));
+        // driveController.povLeft().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.LEFT));
+        // driveController.povUp().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.FORWARD));
+        // driveController.povDown().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.BACKWARDS));
+        // driveController.povUpLeft().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.FRONT_LEFT));
+        // driveController.povUpRight().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.FRONT_RIGHT));
+        // driveController.povDownLeft().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.BACK_LEFT));
+        // driveController.povDownRight().whileTrue(new MinorAdjust(driveBase,
+        // AdjustmentDirection.BACK_RIGHT));
     }
 
     // #endregion
@@ -529,17 +528,15 @@ public class RobotContainer {
         boolean poseOk = DriverStation.isAutonomous() || vision.isPoseConfident();
         boolean hoodReady = hood.atAngle();
         boolean flywheelReady = flywheel.atSpeed();
-        boolean kickerReady = kicker.atSpeed();
 
         Logger.recordOutput("Shooter/Aim Error deg", aimErrorDeg);
         Logger.recordOutput("Shooter/Ready/Aimed", aimed);
         Logger.recordOutput("Shooter/Ready/Pose OK", poseOk);
         Logger.recordOutput("Shooter/Ready/Hood", hoodReady);
         Logger.recordOutput("Shooter/Ready/Flywheel", flywheelReady);
-        Logger.recordOutput("Shooter/Ready/Kicker", kickerReady);
 
 
-        return readyToShootDebouncer.calculate(aimed && poseOk && hoodReady && flywheelReady && kickerReady);
+        return readyToShootDebouncer.calculate(aimed && poseOk && hoodReady && flywheelReady);
     }
 
     private static final Debouncer manualReadyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);
