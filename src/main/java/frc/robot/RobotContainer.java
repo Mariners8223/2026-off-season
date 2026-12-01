@@ -371,12 +371,19 @@ public class RobotContainer {
         // .whileTrue(warmpupshooterMin.get());
 
         // Hold R1: flywheel + hood from SmartDashboard, then kicker and transfer once ready (see Test above).
-        driveController.R1().whileTrue(Test.get());
+        // Only works after the hood has homed, so pressing R1 early can't cancel homing.
+        driveController.R1().and(hood::isHomed).whileTrue(Test.get());
 
     }
 
     public static void configureDriveBindings() {
-        // new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
+        // Home the hood when the robot is enabled (teleop or auto) and it hasn't homed yet.
+        // Skipped in test mode so it doesn't cancel the SmartDashboard tuning commands.
+        // If homing fails (10 s timeout), disable and enable again to retry.
+        new Trigger(RobotState::isEnabled)
+                .and(() -> !RobotState.isTest())
+                .and(() -> !hood.isHomed())
+                .onTrue(homeHood.get());
         // new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
         //         new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
         //                 driveBase::removeDefaultCommand)
@@ -657,6 +664,7 @@ public class RobotContainer {
         SmartDashboard.putBoolean("In Alliance Zone", inAllianceZone());
         SmartDashboard.putBoolean("Ready To Shoot", readyToShoot());
         SmartDashboard.putBoolean("Pose Confident", vision.isPoseConfident());
+        SmartDashboard.putBoolean("Hood Homed", hood.isHomed());
         SmartDashboard.putString("intakeState", rackAndPinion.rackAndPinionState().name());
     }
     // #endregion
