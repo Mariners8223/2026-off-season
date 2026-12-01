@@ -137,7 +137,7 @@ public class Robot extends LoggedRobot {
         }
     }
 
-    // Test mode = tuning from SmartDashboard (Tuning/...). See RobotContainer.getTuningCommand().
+    // Test mode = tuning from SmartDashboard (Tuning ...). See RobotContainer.getTuningCommand().
     @Override
     public void testInit() {
         CommandScheduler.getInstance().cancelAll();

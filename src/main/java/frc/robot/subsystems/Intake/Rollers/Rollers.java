@@ -26,7 +26,7 @@ public class Rollers extends SubsystemBase {
     io.setDutyCycle(0);
   }
 
-  /** Test mode: set each roller motor's duty cycle from SmartDashboard (Tuning/Rollers/...). */
+  /** Test mode: set each roller motor's duty cycle from SmartDashboard (Tuning Rollers ...). */
   public Command tuningCommand() {
     return startRun(
         () -> {

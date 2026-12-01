@@ -44,7 +44,7 @@ public class flyWheelsubsystem extends SubsystemBase {
         return inputs.current;
     }
 
-    /** The RPM typed into SmartDashboard (Tuning/Flywheel/RPM). Every shooting command uses this. */
+    /** The RPM typed into SmartDashboard (Tuning Flywheel RPM). Every shooting command uses this. */
     public double getDashboardRPM() {
         return tuningRPM.get();
     }

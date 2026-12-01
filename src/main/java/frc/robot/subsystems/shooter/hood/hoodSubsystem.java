@@ -44,7 +44,7 @@ public class hoodSubsystem extends SubsystemBase {
     public double getStatorCurrent() {
         return inputs.hoodStatorCurrent;
     }
-    /** The hood opening typed into SmartDashboard (Tuning/Hood/Percent), 0 = closed, 1 = fully open. Every shooting command uses this. */
+    /** The hood opening typed into SmartDashboard (Tuning Hood Percent), 0 = closed, 1 = fully open. Every shooting command uses this. */
     public double getDashboardPercent() {
         return tuningPercent.get();
     }
@@ -71,7 +71,7 @@ public class hoodSubsystem extends SubsystemBase {
         return inputs.hoodOpen <= hoodConstants.SYSID_LIMIT_MARGIN_IN_MOTOR_ROTATIONS;
     }
     /**
-     * Test mode: drive the hood from SmartDashboard (Tuning/Hood/...).
+     * Test mode: drive the hood from SmartDashboard (Tuning Hood ...).
      * Editing DutyCycle runs open loop (capped at TUNING_MAX_DUTY_CYCLE).
      * Editing Position Rotations goes to that position, same units as MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS (clamped 0 to MAX).
      * Editing Percent goes to that opening (0 to 1), the same value the shooting commands use.

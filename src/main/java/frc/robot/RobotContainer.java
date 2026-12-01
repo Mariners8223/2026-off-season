@@ -220,7 +220,7 @@ public class RobotContainer {
                 Commands.either(new transferReverse(transfer), Commands.none(), () -> !inAllianceZone())
             ).withName("Outtake");
         // Flywheel RPM and hood opening come only from SmartDashboard
-        // (Tuning/Flywheel/RPM and Tuning/Hood/Percent), not from the distance to the hub.
+        // (Tuning Flywheel RPM and Tuning Hood Percent), not from the distance to the hub.
         pass = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
@@ -280,8 +280,8 @@ public class RobotContainer {
         stopRollers = () ->
             Commands.runOnce(rollers::stopMotor, rollers)
                 .withName("Stop Rollers");
-        // Bound to holding R1. The flywheel (SmartDashboard Tuning/Flywheel/RPM) and the hood
-        // (SmartDashboard Tuning/Hood/Percent) start right away. The kicker (kickerConstants.DUTY_CYCLE)
+        // Bound to holding R1. The flywheel (SmartDashboard Tuning Flywheel RPM) and the hood
+        // (SmartDashboard Tuning Hood Percent) start right away. The kicker (kickerConstants.DUTY_CYCLE)
         // and transfer wait until the flywheel is at speed and the hood is in position
         // (manualReadyToShoot), then keep feeding until R1 is let go.
         // Letting go stops everything and closes the hood.
