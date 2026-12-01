@@ -17,7 +17,7 @@ public class hoodConstants {
     public static final double GEAR_RATIO = 60;
 
     public static final double MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS = 0.37;
-    public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.005;
+    public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.05;
 
     public static final double HOMING_DUTY_CYCLE = 0.1; 
     public static final double HOMING_CURRENT_THRESHOLD_AMPS = 30; 

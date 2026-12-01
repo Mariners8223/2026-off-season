@@ -25,10 +25,13 @@ public class flyWheelConstants {
     public static final double KS = 0.03245; 
     public static final double KV = 0.1132;
     public static final double KA = 0.0070555;
-    public static final double KP = 0.16443;
     public static final double A_MAX = (12 - KS) / KA;
-    public static final PIDFGains PID = new PIDFGains(KP, 0, 0, 0); // F = 0: feedforward is sent every loop //?
-    public static final double RPM_TOLERANCE = 20;
+        public static final PIDFGains PID = new PIDFGains(
+            0.4,
+            0.05,
+            0.07,
+            0
+        );    public static final double RPM_TOLERANCE = 100;
     public static final double CURRENT_WHEN_SHOOTING = 60; //test
     public static final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(KS, KV, KA);
     public static double getCurrent(MarinersTalonFX motor) {
