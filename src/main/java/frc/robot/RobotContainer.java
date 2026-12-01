@@ -219,25 +219,27 @@ public class RobotContainer {
                 new rollersReverse(rollers),
                 Commands.either(new transferReverse(transfer), Commands.none(), () -> !inAllianceZone())
             ).withName("Outtake");
+        // Flywheel RPM and hood opening come only from SmartDashboard
+        // (Tuning/Flywheel/RPM and Tuning/Hood/Percent), not from the distance to the hub.
         pass = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
-                new flyWheelCommand(flywheel, RobotContainer::passDistance),
-                new openHood(hood, () -> passDistance()),
+                new flyWheelCommand(flywheel, flywheel::getDashboardRPM),
+                new openHood(hood, hood::getDashboardPercent),
                 new AimDriving(driveBase, driveController, RobotContainer::getShootingAngle)
             ).withName("Pass");
         shoot = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
-                new flyWheelCommand(flywheel, RobotContainer::distanceFromHub),
-                new openHood(hood, () -> distanceFromHub()),
+                new flyWheelCommand(flywheel, flywheel::getDashboardRPM),
+                new openHood(hood, hood::getDashboardPercent),
                 new AimDriving(driveBase, driveController, RobotContainer::getShootingAngle)
             ).withName("Shoot");
         manualShoot = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
-                new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE),
-                new openHood(hood, () -> Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE)
+                new flyWheelCommand(flywheel, flywheel::getDashboardRPM),
+                new openHood(hood, hood::getDashboardPercent)
             ).withName("Manual Shoot");
         shootWhileAuto = () -> Commands.runOnce(() -> {
             if (areBallsGoingIntoShooter()) {
@@ -256,13 +258,13 @@ public class RobotContainer {
                 .beforeStarting(() -> stopCyclingRequested = false)
                 .withName("cycleIntakeWhileShooting");
         warmpupshooterMin = () ->
-            new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.MIN_SHOOTING_DISTANCE)
+            new flyWheelCommand(flywheel, flywheel::getDashboardRPM)
                 .withName("WarmpupshooterMin");
         warmpupshooterAutoBump = () ->
-            new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.AUTO_BUMP_SHOOTING_DISTANCE)
+            new flyWheelCommand(flywheel, flywheel::getDashboardRPM)
                 .withName("WarmpupshooterAutoBump");
         warmpupshooterAutoTrench = () ->
-            new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.AUTO_TRENCH_SHOOTING_DISTANCE)
+            new flyWheelCommand(flywheel, flywheel::getDashboardRPM)
                 .withName("WarmpupshooterAutoTrench");
         aimAtHub = () ->
             new AimDriving(driveBase, driveController, RobotContainer::angleToHub)
@@ -280,10 +282,10 @@ public class RobotContainer {
                 .withName("Stop Rollers");
         Test = () -> 
 
-        // new openHood(hood, () -> 9999)
+        // new openHood(hood, hood::getDashboardPercent)
         // new kickerOn(kicker)
         // new transferOn(transfer)
-            new flyWheelCommand(flywheel, () -> 3)
+            new flyWheelCommand(flywheel, flywheel::getDashboardRPM)
                 .alongWith(new transferOn(transfer))
                 .alongWith(new kickerOn(kicker))
                 // .alongWith(new RollerCommands(rollers))

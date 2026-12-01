@@ -27,6 +27,6 @@ public class kickerIOReal implements kickerIO {
     }
     @Override
     public void update(kickerIOInputs inputs) {
-        throw new UnsupportedOperationException("Unimplemented method 'update'");
+        inputs.currentRPM = leadMotor.getVelocity() * 60;
     }
 }

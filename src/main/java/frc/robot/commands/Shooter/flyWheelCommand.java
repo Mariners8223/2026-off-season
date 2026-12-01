@@ -4,22 +4,19 @@
 
 package frc.robot.commands.Shooter;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
-import java.util.function.Supplier;
 
 import edu.wpi.first.wpilibj2.command.Command;
-import frc.robot.subsystems.Shooter.flywheel.flyWheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 
 /* You should consider using the more terse Command factories API instead https://docs.wpilib.org/en/stable/docs/software/commandbased/organizing-command-based.html#defining-commands */
 public class flyWheelCommand extends Command {
   private final flyWheelsubsystem flywheel;
-  private DoubleSupplier rPM;
-  /** Creates a new flyWheelCommand. */
+  private final DoubleSupplier rPM;
+  /** Spins the flywheel at the RPM from the supplier (read again every loop). */
   public flyWheelCommand(flyWheelsubsystem flywheel, DoubleSupplier RPM) {
     this.flywheel = flywheel;
-    this.rPM= RPM;
+    this.rPM = RPM;
     addRequirements(flywheel);
   }
 
@@ -29,7 +26,7 @@ public class flyWheelCommand extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
-    flywheel.setRPM(flyWheelConstants.getRPM(rPM.getAsDouble()));
+    flywheel.setRPM(rPM.getAsDouble());
   }
 
   // Called once the command ends or is interrupted.

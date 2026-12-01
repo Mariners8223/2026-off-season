@@ -19,7 +19,7 @@ public class transferSubsystem extends SubsystemBase {
         io.setDutyCycle(0);
     }
 
-    /** Test mode: set the transfer and funnel motors' duty cycles from AdvantageScope (/Tuning/Transfer/...). */
+    /** Test mode: set the transfer and funnel motors' duty cycles from SmartDashboard (Tuning/Transfer/...). */
     public Command tuningCommand() {
         return startRun(
             () -> {
