@@ -250,8 +250,10 @@ public class RobotContainer {
         feed = () ->
             new transferOn(transfer)
             .alongWith(new kickerOn(kicker))
+            .alongWith(new RollerCommands(rollers))
             .withName("Feed");
         cycleIntakeWhileShooting = () ->
+                new RollerCommands(rollers);
                 new Cycleintake(rackAndPinion)
                 .alongWith(Commands.startEnd(() -> isCyclingIntake = true, () -> isCyclingIntake = false))
                 .until(() -> stopCyclingRequested)
@@ -296,7 +298,7 @@ public class RobotContainer {
                 Commands.repeatingSequence(
                     Commands.waitUntil(RobotContainer::manualReadyToShoot),
                     feed.get().until(() -> !flywheel.keepFeeding())
-                    // new RollerCommands(rollers)
+                    .alongWith(new RollerCommands(rollers))
                 )
             ).withName("test");
     }
@@ -339,31 +341,31 @@ public class RobotContainer {
     // }
     // #region Bindings
     public static void configureMechanismBindings() {
-        // driveController.L1().whileTrue(intakeWithSlowDrive.get());
-        // driveController.L2().whileTrue(pass.get());
+        driveController.L1().whileTrue(intakeWithSlowDrive.get());
+       // driveController.L2().whileTrue(pass.get());
 
-        // driveController.R1().whileTrue(shoot.get());
+        driveController.R1().whileTrue(shoot.get());
 
-        // driveController.R1().and(RobotContainer::readyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
+        driveController.R1().and(RobotContainer::readyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
 
         // fix: CHANGE: new. Hold cross = manual shot (fixed distance, the driver aims).
         // Feeds when the hood and flywheel
         // are ready. It does not check the pose or the robot angle at all, so it still
         // works when the pose is wrong.
-        // driveController.cross().whileTrue(manualShoot.get());
-        // driveController.cross().and(RobotContainer::manualReadyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
+        driveController.cross().whileTrue(manualShoot.get());
+        driveController.cross().and(RobotContainer::manualReadyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
 
-        // driveController.triangle().whileTrue(outtake.get());
+        driveController.triangle().whileTrue(outtake.get());
         // driveController.R3().onTrue(toggleHood.get());
-        // driveController.square().onTrue(
-        // Commands.runOnce(() -> {
-        // if (isCyclingIntake) {
-        // stopCyclingRequested = true;
-        // }
-        // else {
-        // CommandScheduler.getInstance().schedule(toggleIntake.get());
-        // }
-        // });
+        driveController.square().onTrue(
+        Commands.runOnce(() -> {
+        if (isCyclingIntake) {
+        stopCyclingRequested = true;
+        }
+        else {
+        CommandScheduler.getInstance().schedule(toggleIntake.get());
+        }
+        }));
 
 
         // driveController.R1().whileTrue(Flywheel.get());
@@ -390,29 +392,29 @@ public class RobotContainer {
                 .and(() -> !RobotState.isTest())
                 .and(() -> !hood.isHomed())
                 .onTrue(homeHood.get());
-        // new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
-        //         new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
-        //                 driveBase::removeDefaultCommand)
-        //                 .ignoringDisable(true));
+        new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
+                new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
+                        driveBase::removeDefaultCommand)
+                        .ignoringDisable(true));
 
-        // driveController.PS().onTrue(driveBase.resetOnlyDirection());
+        driveController.PS().onTrue(driveBase.resetOnlyDirection());
 
-        // driveController.povRight().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.RIGHT));
-        // driveController.povLeft().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.LEFT));
-        // driveController.povUp().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.FORWARD));
-        // driveController.povDown().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.BACKWARDS));
-        // driveController.povUpLeft().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.FRONT_LEFT));
-        // driveController.povUpRight().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.FRONT_RIGHT));
-        // driveController.povDownLeft().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.BACK_LEFT));
-        // driveController.povDownRight().whileTrue(new MinorAdjust(driveBase,
-        // AdjustmentDirection.BACK_RIGHT));
+        driveController.povRight().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.RIGHT));
+        driveController.povLeft().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.LEFT));
+        driveController.povUp().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.FORWARD));
+        driveController.povDown().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.BACKWARDS));
+        driveController.povUpLeft().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.FRONT_LEFT));
+        driveController.povUpRight().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.FRONT_RIGHT));
+        driveController.povDownLeft().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.BACK_LEFT));
+        driveController.povDownRight().whileTrue(new MinorAdjust(driveBase,
+        AdjustmentDirection.BACK_RIGHT));
     }
 
     // #endregion

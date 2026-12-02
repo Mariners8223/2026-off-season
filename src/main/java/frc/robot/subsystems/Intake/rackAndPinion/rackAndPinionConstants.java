@@ -14,7 +14,7 @@ public class rackAndPinionConstants {
     public static final int currentLimit = 50;
     public static final int currentThreshhold = 40;
     public static final double MAX_PINION_DUTYCYCLE = 0.34;
-    public static final double pinionRotation = -34;
+    public static final double pinionRotation = -33.5;
     public static final double STALL_CURRENT = 30;
     public static final double STALL_POSITION_CHANGE = 0.002; 
     public static final double STALL_TIME = 0.15;

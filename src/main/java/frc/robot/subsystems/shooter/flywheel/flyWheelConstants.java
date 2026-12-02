@@ -47,14 +47,14 @@ public class flyWheelConstants {
 
     private static final double[][] SHOT_TABLE = {//DISTANCE, HOOD ANGLE, RPM
         {1.8, 0., 1000},
-        {2.3, 0, 1500},
-        {2.8, 0, 2000},
-        {3.3, 0, 2500},
-        {3.8, 0, 3000},
-        {4.3, 0, 3500},
-        {4.8, 0, 4000},
-        {5.3, 0, 4500},
-        {5.8, 0,  6000},
+        {2.3, 0, 1000},
+        {2.8, 0, 1000},
+        {3.3, 0, 1000},
+        {3.8, 0, 1000},
+        {4.3, 0, 1000},
+        {4.8, 0, 1000},
+        {5.3, 0, 1000},
+        {5.8, 0,  1000},
     };
 
     private static final InterpolatingDoubleTreeMap DISTANCE_TO_HOOD_PERCENT = new InterpolatingDoubleTreeMap();
