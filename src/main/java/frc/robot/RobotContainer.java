@@ -289,13 +289,17 @@ public class RobotContainer {
         Test = () ->
             Commands.parallel(
                 new flyWheelCommand(flywheel, flywheel::getDashboardRPM),
-                new openHood(hood, hood::getDashboardPercent),
+                Commands.sequence(
+                    Commands.waitSeconds(0.25),
+                    new openHood(hood, hood::getDashboardPercent)
+                ),
                 Commands.repeatingSequence(
                     Commands.waitUntil(RobotContainer::manualReadyToShoot),
-                    feed.get().until(() -> !flywheel.keepFeeding()))
-                // new RollerCommands(rollers)
+                    feed.get().until(() -> !flywheel.keepFeeding())
+                    // new RollerCommands(rollers)
+                )
             ).withName("test");
-        }
+    }
 
     public static void configureNamedCommands() {
         NamedCommands.registerCommand("shoot to hub", shootWhenReady.get().withTimeout(6));
