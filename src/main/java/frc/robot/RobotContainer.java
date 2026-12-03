@@ -39,7 +39,7 @@ import frc.robot.subsystems.Intake.Rollers.RollerCommands;
 import frc.robot.subsystems.Intake.Rollers.RollerConstants;
 import frc.robot.subsystems.Intake.Rollers.Rollers;
 import frc.robot.subsystems.Intake.Rollers.rollersReverse;
-import frc.robot.subsystems.Intake.rackAndPinion.Cycleintake;
+import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionConstants;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullExtension;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullRetraction;
 import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionSubsystem;
@@ -111,6 +111,10 @@ public class RobotContainer {
     public static Supplier<Command> retractHood;
 
     public static boolean ishoodopen = false;
+
+    /** Where the intake pulls back to during cycleIntakeWhileShooting (same formula the old Cycleintake used). */
+    private static final double CYCLE_HALF_POSITION = rackAndPinionConstants.pinionRotation
+            - rackAndPinionConstants.rackAndPinionCloseAmoutWhenShooting * rackAndPinionConstants.pinionRotation;
 
     /** Cross (manual shot): seconds to spin up before feeding starts. */
     public static final double MANUAL_SHOT_SPINUP_SECONDS = 2.0;
@@ -223,8 +227,19 @@ public class RobotContainer {
             .alongWith(new kickerOn(kicker))
             .alongWith(new RollerCommands(rollers))
             .withName("Feed");
+        // Moves the intake back and forth while shooting to push balls toward the transfer:
+        // full out, wait CYCLE_HALF_SECONDS, half way in, wait CYCLE_FULL_SECONDS, repeat.
+        // Clears the stall lock first (otherwise a stall from earlier makes every move get ignored),
+        // claims the rack-and-pinion, and goes back to fully out when it ends. Square stops it.
         cycleIntakeWhileShooting = () ->
-                new Cycleintake(rackAndPinion)
+            Commands.sequence(
+                Commands.runOnce(rackAndPinion::clearStall, rackAndPinion),
+                Commands.repeatingSequence(
+                    Commands.runOnce(rackAndPinion::extend, rackAndPinion),
+                    Commands.waitSeconds(rackAndPinionConstants.CYCLE_HALF_SECONDS),
+                    Commands.runOnce(() -> rackAndPinion.extendTo(CYCLE_HALF_POSITION), rackAndPinion),
+                    Commands.waitSeconds(rackAndPinionConstants.CYCLE_FULL_SECONDS)))
+                .finallyDo(rackAndPinion::extend)
                 .alongWith(Commands.startEnd(() -> isCyclingIntake = true, () -> isCyclingIntake = false))
                 .until(() -> stopCyclingRequested)
                 .beforeStarting(() -> stopCyclingRequested = false)
