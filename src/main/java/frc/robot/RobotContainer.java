@@ -222,7 +222,8 @@ public class RobotContainer {
         cycleIntakeWhileShooting = () ->
                 new Cycleintake(rackAndPinion)
                 .alongWith(Commands.startEnd(() -> isCyclingIntake = true, () -> isCyclingIntake = false))
-                .alongWith(new RollerCommands(rollers))
+                // No RollerCommands here: this always runs alongside feed, which already runs the rollers.
+                // Requiring the rollers twice made this command cancel feed (kicker + transfer).
                 .until(() -> stopCyclingRequested)
                 .beforeStarting(() -> stopCyclingRequested = false)
                 .withName("cycleIntakeWhileShooting");
