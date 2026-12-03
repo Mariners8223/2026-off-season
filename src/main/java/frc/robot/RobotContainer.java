@@ -81,6 +81,8 @@ public class RobotContainer {
     public static boolean intakeExtended = false;
     public static boolean isCyclingIntake = false;
     public static boolean stopCyclingRequested = false;
+    /** Set by square while cycling: when the cycling stops, pull the intake in instead of leaving it out. */
+    public static boolean retractAfterCycling = false;
     public static boolean isShooting = false;
 
 
@@ -169,8 +171,10 @@ public class RobotContainer {
                 .beforeStarting(() -> intakeExtended = false)
                 .withName("Retract Intake");
  
+        // Uses where the rack-and-pinion was last sent (OPEN / HALF / CLOSE), not just the intakeExtended flag,
+        // so an intake pushed out by cycling or eject still counts as out and gets pulled back in.
         toggleIntake = () -> Commands.runOnce(() -> {
-        if (intakeExtended) {
+        if (intakeExtended || rackAndPinion.rackAndPinionState() != rackAndPinionConstants.rackAndPinionState.CLOSE) {
             CommandScheduler.getInstance().schedule(retractIntake.get());
         } else {
             CommandScheduler.getInstance().schedule(extendIntake.get());
@@ -233,7 +237,8 @@ public class RobotContainer {
         // Moves the intake back and forth while shooting to push balls toward the transfer:
         // full out, wait CYCLE_HALF_SECONDS, half way in, wait CYCLE_FULL_SECONDS, repeat.
         // Clears the stall lock first (otherwise a stall from earlier makes every move get ignored),
-        // claims the rack-and-pinion, and goes back to fully out when it ends. Square stops it.
+        // claims the rack-and-pinion, and goes back to fully out when it ends.
+        // Square stops it and pulls the intake back in instead (retractAfterCycling).
         cycleIntakeWhileShooting = () ->
             Commands.sequence(
                 Commands.runOnce(rackAndPinion::clearStall, rackAndPinion),
@@ -242,10 +247,23 @@ public class RobotContainer {
                     Commands.waitSeconds(rackAndPinionConstants.CYCLE_HALF_SECONDS),
                     Commands.runOnce(() -> rackAndPinion.extendTo(CYCLE_HALF_POSITION), rackAndPinion),
                     Commands.waitSeconds(rackAndPinionConstants.CYCLE_FULL_SECONDS)))
-                .finallyDo(rackAndPinion::extend)
+                .finallyDo(() -> {
+                    if (retractAfterCycling) {
+                        // Square was pressed while cycling: pull the intake back in.
+                        rackAndPinion.clearStall();
+                        rackAndPinion.retract();
+                        intakeExtended = false;
+                    } else {
+                        rackAndPinion.extend();
+                        intakeExtended = true;
+                    }
+                })
                 .alongWith(Commands.startEnd(() -> isCyclingIntake = true, () -> isCyclingIntake = false))
                 .until(() -> stopCyclingRequested)
-                .beforeStarting(() -> stopCyclingRequested = false)
+                .beforeStarting(() -> {
+                    stopCyclingRequested = false;
+                    retractAfterCycling = false;
+                })
                 .withName("cycleIntakeWhileShooting");
         warmpupshooterMin = () ->
             new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.MIN_SHOOTING_DISTANCE)
@@ -322,9 +340,12 @@ public class RobotContainer {
 
         driveController.triangle().whileTrue(outtake.get());
         // driveController.R3().onTrue(toggleHood.get());
+        // Square: if the intake is cycling, stop cycling and pull the intake in.
+        // Otherwise toggle: pull it in if it's out, push it out if it's in.
         driveController.square().onTrue(
         Commands.runOnce(() -> {
         if (isCyclingIntake) {
+        retractAfterCycling = true;
         stopCyclingRequested = true;
         }
         else {
