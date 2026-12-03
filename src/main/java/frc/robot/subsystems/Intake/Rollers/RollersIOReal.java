@@ -33,7 +33,18 @@ public class RollersIOReal implements RollersIO {
         SecondMotor.getMeasurements().setGearRatio(RollerConstants.GEAR_RATIO);
         SecondMotor.setMotorIdleMode(false);
 
+        // Faster current updates (default is 10 Hz) so stalls are seen quickly.
+        FirstMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
+        SecondMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
     }
+
+        @Override
+        public void update(RollersInputs inputs) {
+            inputs.firstCurrentAmps = Math.abs(FirstMotor.getMotor().getStatorCurrent().getValueAsDouble());
+            inputs.secondCurrentAmps = Math.abs(SecondMotor.getMotor().getStatorCurrent().getValueAsDouble());
+            inputs.firstVelocityRps = FirstMotor.getVelocity();
+            inputs.secondVelocityRps = SecondMotor.getVelocity();
+        }
 
 
         public void setDutyCycle(double dutyCycle){

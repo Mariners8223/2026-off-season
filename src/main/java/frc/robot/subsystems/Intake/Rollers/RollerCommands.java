@@ -4,33 +4,62 @@
 
 package frc.robot.subsystems.Intake.Rollers;
 
+import org.littletonrobotics.junction.Logger;
+
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 
-/* You should consider using the more terse Command factories API instead https://docs.wpilib.org/en/stable/docs/software/commandbased/organizing-command-based.html#defining-commands */
+/**
+ * Runs the rollers forward at RollerConstants.DUTY_CYCLE.
+ * If a roller stalls (see Rollers.isStalled()), it spins backwards at UNJAM_DUTY_CYCLE for
+ * UNJAM_REVERSE_SECONDS, then goes forward again. Stalls are ignored for STALL_IGNORE_AFTER_START_SECONDS
+ * after every (re)start forward, because spinning up also draws high current.
+ */
 public class RollerCommands extends Command {
-  public static Rollers Roller;
-  
+  private final Rollers roller;
+  private final Timer forwardTimer = new Timer();
+  private final Timer reverseTimer = new Timer();
+  private boolean unjamming = false;
+
   /** Creates a new RollerCommands. */
   public RollerCommands(Rollers roller) {
-    Roller = roller;
+    this.roller = roller;
     addRequirements(roller);
-    // Use addRequirements() here to declare subsystem dependencies.
   }
 
   // Called when the command is initially scheduled.
   @Override
   public void initialize() {
-    Roller.setDutyCycle(RollerConstants.DUTY_CYCLE);
+    goForward();
   }
 
   // Called every time the scheduler runs while the command is scheduled.
   @Override
-  public void execute() {}
+  public void execute() {
+    if (unjamming) {
+      if (reverseTimer.hasElapsed(RollerConstants.UNJAM_REVERSE_SECONDS)) {
+        goForward();
+      }
+    } else if (forwardTimer.hasElapsed(RollerConstants.STALL_IGNORE_AFTER_START_SECONDS) && roller.isStalled()) {
+      unjamming = true;
+      reverseTimer.restart();
+      roller.setDutyCycle(RollerConstants.UNJAM_DUTY_CYCLE);
+    }
+    Logger.recordOutput("Intake/Rollers/Unjamming", unjamming);
+  }
+
+  private void goForward() {
+    unjamming = false;
+    forwardTimer.restart();
+    roller.setDutyCycle(RollerConstants.DUTY_CYCLE);
+  }
 
   // Called once the command ends or is interrupted.
   @Override
   public void end(boolean interrupted) {
-    Roller.stopMotor();
+    unjamming = false;
+    Logger.recordOutput("Intake/Rollers/Unjamming", false);
+    roller.stopMotor();
   }
 
   // Returns true when the command should end.

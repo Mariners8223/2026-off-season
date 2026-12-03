@@ -17,4 +17,19 @@ public class RollerConstants {
     public static final double maxVelocity = 5;
     public static final double acceleration = 2;
 
+    // Stall / unjam (used by RollerCommands). Starting guesses: tune them from the
+    // "Intake/Rollers" currents and velocities in AdvantageScope.
+    /** A roller counts as stalled when its stator current is above this... */
+    public static final double STALL_CURRENT_AMPS = 40;
+    /** ...while it turns slower than this (roller rotations per second, after GEAR_RATIO)... */
+    public static final double STALL_VELOCITY_RPS = 1;
+    /** ...for at least this long. */
+    public static final double STALL_DEBOUNCE_SECONDS = 0.2;
+    /** Ignore stalls for this long after the rollers (re)start forward, since spin-up also draws high current. */
+    public static final double STALL_IGNORE_AFTER_START_SECONDS = 0.3;
+    /** How long to spin backwards after a stall. */
+    public static final double UNJAM_REVERSE_SECONDS = 0.5;
+    /** Duty cycle while unjamming (backwards). */
+    public static final double UNJAM_DUTY_CYCLE = -DUTY_CYCLE;
+
 }
