@@ -36,8 +36,6 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
-import edu.wpi.first.wpilibj2.command.RunCommand;
-import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import edu.wpi.first.wpilibj2.command.StartEndCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -64,16 +62,12 @@ import frc.robot.subsystems.Intake.transfer.transferReverse;
 import frc.robot.subsystems.Intake.transfer.transferSubsystem;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
-import frc.robot.subsystems.Shooter.hood.hoodConstants;
 import frc.robot.subsystems.Shooter.hood.hoodSubsystem;
-// import frc.robot.subsystems.Shooter.kicker.KickerSysid;
-// import frc.robot.subsystems.Shooter.kicker.KickerSysid;
 import frc.robot.subsystems.Shooter.kicker.kickerSubsystem;
+import frc.robot.util.SysIdBindings;
 import frc.util.HubTracker;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelSysID;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -86,7 +80,6 @@ public class RobotContainer {
     public static Alert brownoutBattery = new Alert("BROWNOUT", AlertType.kError);
 
     public static CommandPS5Controller driveController;
-    public static CommandPS5Controller driveControllerAdam;
     public static DriveBase driveBase;
     public static hoodSubsystem hood;
     public static flyWheelsubsystem flywheel;
@@ -113,7 +106,6 @@ public class RobotContainer {
     public static HashMap<String, Command> mirroredAutoMap = new HashMap<>();
 
     public static flyWheelSysID flyWheelSysID;
-    // public static KickerSysid kickerSysID;
     // #region Premade Commands
     public static Supplier<Command> intakeWithSlowDrive;
     public static Supplier<Command> extendIntake;
@@ -160,12 +152,10 @@ public class RobotContainer {
 
         configureCommands();
         configureNamedCommands();
-        configureDefaultCommands();
         configureMechanismBindings();
         configureDriveBindings();
         configureChoosers();
-        // configureKickerSYSID();
-        // configureShooterSYSID();
+        SysIdBindings.configure(driveController, flyWheelSysID); // does nothing unless SysIdBindings.ENABLED
     }
     
     // #region Commands
@@ -304,30 +294,8 @@ public class RobotContainer {
         NamedCommands.registerCommand("stop rollers", stopRollers.get());
     }
 
-    public static void configureDefaultCommands() {
-    }
     // #endregion
-    
-    // public static void configureShooterSYSID(){
-    //     driveController.circle().whileTrue(
-    //         new SequentialCommandGroup(
-    //             flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kForward),
-    //             flyWheelSysID.getShooterDynamic(SysIdRoutine.Direction.kReverse),
-    //             flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kForward),
-    //             flyWheelSysID.getShooterQuasistatic(SysIdRoutine.Direction.kReverse)
-    //         )
-    //     );
-    // }
-    //     public static void configureKickerSYSID(){
-    //     driveController.circle().whileTrue(
-    //         new SequentialCommandGroup(
-    //             kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kForward),
-    //             kickerSysID.getKickerDynamic(SysIdRoutine.Direction.kReverse),
-    //             kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kForward),
-    //             kickerSysID.getKickerQuasistatic(SysIdRoutine.Direction.kReverse)
-    //         )
-    //     );
-    // }
+
     // #region Bindings
     public static void configureMechanismBindings() {
         driveController.L1().whileTrue(intakeWithSlowDrive.get());
