@@ -122,7 +122,7 @@ public class RobotContainer {
     public static final double MANUAL_SHOT_SPINUP_SECONDS = 2.0;
 
     /** Intake rollers: seconds to spin backwards after a stall before going forward again (see RollerCommands). */
-    public static final double ROLLER_UNJAM_SECONDS = 0.5;
+    public static final double ROLLER_UNJAM_SECONDS = 0.2;
 
     // #endregion
 
