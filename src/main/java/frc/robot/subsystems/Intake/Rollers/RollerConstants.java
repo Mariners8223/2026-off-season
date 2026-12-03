@@ -10,7 +10,7 @@ public class RollerConstants {
     public static final boolean IS_INVERTED = true;
     public static final boolean IS_SEC_INVERTED = false; 
     public static final double GEAR_RATIO = 3;
-    public static final double DUTY_CYCLE = 1;
+    public static final double DUTY_CYCLE = 0.6; // intake, feed and start-rollers; eject runs at -DUTY_CYCLE
 
     public static final int CURRENT_LIMIT = 80;
     public static final int CURRENT_THRESHOLD = 100;
