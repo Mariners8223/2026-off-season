@@ -284,7 +284,7 @@ public class RobotContainer {
         driveController.R1().whileTrue(feed.get());
         driveController.R1().whileTrue(cycleIntakeWhileShooting.get());
         //driveController.R1().whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
-//                          .and(ShotReadiness::readyToShoot)
+        //.and(ShotReadiness::readyToShoot)
 
 
         // fix: CHANGE: new. Hold cross = manual shot (fixed distance, the driver aims).
