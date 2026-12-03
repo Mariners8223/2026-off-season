@@ -10,6 +10,14 @@ import edu.wpi.first.math.util.Units;
 //    import org.photonvision.PhotonPoseEstimator;
 public class VisionConstants {
 
+    /**
+     * Master switch for vision. false = no cameras are created and no vision measurements are used.
+     * The pose then comes only from wheel odometry + the gyro (and the auto start pose from PathPlanner),
+     * Vision.isPoseConfident() returns true so shooting isn't blocked, and the dashboard shows "Vision Enabled" = false.
+     * Set back to true once the cameras should be used again.
+     */
+    public static final boolean VISION_ENABLED = false;
+
     //fix: CHANGE: removed MAIN_STRATEGY / FALLBACK_STRATEGY.
     // REASON: the strategy-based PhotonPoseEstimator API is @Deprecated(forRemoval = true) in photonlib 2026.
     // VisionIOPhoton now calls estimateCoprocMultiTagPose() first and estimatePnpDistanceTrigSolvePose() as the fallback.

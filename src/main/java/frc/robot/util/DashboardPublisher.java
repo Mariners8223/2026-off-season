@@ -65,6 +65,7 @@ public final class DashboardPublisher {
         SmartDashboard.putNumber("Distance to Hub", FieldGeometry.distanceFromHub());
         SmartDashboard.putBoolean("In Alliance Zone", FieldGeometry.inAllianceZone());
         SmartDashboard.putBoolean("Ready To Shoot", ShotReadiness.readyToShoot());
+        SmartDashboard.putBoolean("Vision Enabled", RobotContainer.vision.isEnabled());
         SmartDashboard.putBoolean("Pose Confident", RobotContainer.vision.isPoseConfident());
         SmartDashboard.putString("intakeState", RobotContainer.rackAndPinion.rackAndPinionState().name());
     }

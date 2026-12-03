@@ -87,7 +87,8 @@ public class Vision extends SubsystemBase {
                   DoubleSupplier yawRateDegPerSecSupplier, DoubleSupplier tiltDegSupplier,
                   DoubleSupplier secondsSinceOdometryUntrustedSupplier) {
 
-        int numOfCameras = CameraConstants.values().length;
+        // With vision turned off, no cameras are created (no PhotonVision connection, no disconnected alerts).
+        int numOfCameras = VisionConstants.VISION_ENABLED ? CameraConstants.values().length : 0;
 
         cameras = new VisionCamera[numOfCameras];
 
@@ -117,6 +118,11 @@ public class Vision extends SubsystemBase {
 
     @Override
     public void periodic() {
+        Logger.recordOutput("Vision/Enabled", VisionConstants.VISION_ENABLED);
+        if (!VisionConstants.VISION_ENABLED) {
+            return;
+        }
+
         ArrayList<Pose3d> allAcceptedPoses = new ArrayList<>();
         ArrayList<Pose3d> allRejectedPoses = new ArrayList<>();
 
@@ -252,10 +258,17 @@ public class Vision extends SubsystemBase {
     /**
      * //fix: CHANGE: new. Used by ShotReadiness.readyToShoot() (teleop only) and shown on Elastic.
      *
-     * @return true if the pose is good enough to aim and shoot by it
+     * @return true if the pose is good enough to aim and shoot by it.
+     *         With vision turned off (VisionConstants.VISION_ENABLED = false) this is always true: there is no
+     *         camera to wait for, so the odometry pose is trusted instead of blocking shooting forever.
      */
     public boolean isPoseConfident() {
-        return poseConfident;
+        return !VisionConstants.VISION_ENABLED || poseConfident;
+    }
+
+    /** False when vision is turned off in VisionConstants. */
+    public boolean isEnabled() {
+        return VisionConstants.VISION_ENABLED;
     }
 
     /**
