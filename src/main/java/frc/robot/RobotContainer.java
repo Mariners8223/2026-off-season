@@ -34,6 +34,7 @@ import frc.robot.commands.Shooter.homeHood;
 import frc.robot.commands.Shooter.openHood;
 import frc.robot.subsystems.DriveTrain.DriveBase;
 import frc.robot.subsystems.Vision.Vision;
+import frc.robot.subsystems.Vision.VisionConstants;
 import frc.robot.subsystems.Intake.Rollers.RollerCommands;
 import frc.robot.subsystems.Intake.Rollers.RollerConstants;
 import frc.robot.subsystems.Intake.Rollers.Rollers;
@@ -110,6 +111,9 @@ public class RobotContainer {
     public static Supplier<Command> retractHood;
 
     public static boolean ishoodopen = false;
+
+    /** Cross (manual shot): seconds to spin up before feeding starts. */
+    public static final double MANUAL_SHOT_SPINUP_SECONDS = 2.0;
 
     // #endregion
 
@@ -193,14 +197,14 @@ public class RobotContainer {
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
                 new flyWheelCommand(flywheel, FieldGeometry::passDistance),
                 new openHood(hood, FieldGeometry::passDistance),
-                new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle)
+                aimWhileShooting()
             ).withName("Pass");
         shoot = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
                 new flyWheelCommand(flywheel, FieldGeometry::distanceFromHub),
                 new openHood(hood, FieldGeometry::distanceFromHub),
-                new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle)
+                aimWhileShooting()
             ).withName("Shoot");
         manualShoot = () ->
             Commands.parallel(
@@ -290,12 +294,15 @@ public class RobotContainer {
             .whileTrue(cycleIntakeWhileShooting.get());
 
 
-        // fix: CHANGE: new. Hold cross = manual shot (fixed distance, the driver aims).
-        // Feeds when the hood and flywheel
-        // are ready. It does not check the pose or the robot angle at all, so it still
-        // works when the pose is wrong.
+        // Hold cross = manual shot (fixed distance, the driver aims).
+        // The flywheel and hood start right away; feeding (and intake cycling) starts after a fixed
+        // MANUAL_SHOT_SPINUP_SECONDS wait instead of waiting for the flywheel RPM.
+        // It doesn't check the pose or the robot angle, so it works even when the pose is wrong.
         driveController.cross().whileTrue(manualShoot.get());
-        driveController.cross().and(ShotReadiness::manualReadyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
+        driveController.cross().whileTrue(
+            Commands.waitSeconds(MANUAL_SHOT_SPINUP_SECONDS)
+                .andThen(Commands.parallel(feed.get(), cycleIntakeWhileShooting.get()))
+                .withName("Manual Shot Feed"));
 
         driveController.triangle().whileTrue(outtake.get());
         // driveController.R3().onTrue(toggleHood.get());
@@ -351,6 +358,20 @@ public class RobotContainer {
     }
 
     // #endregion
+    // #region Aiming
+    /**
+     * The aiming part of shoot / pass. With vision on, the robot turns to the shooting angle (AimDriving).
+     * With vision off (VisionConstants.VISION_ENABLED = false) the pose isn't known, so it doesn't aim at all:
+     * this command doesn't take the drivebase, and the normal drive command keeps running.
+     */
+    private static Command aimWhileShooting() {
+        if (!VisionConstants.VISION_ENABLED) {
+            return Commands.none();
+        }
+        return new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle);
+    }
+    // #endregion
+
     // #region Tuning
     public static Command getTuningCommand() {
         return Commands.parallel(

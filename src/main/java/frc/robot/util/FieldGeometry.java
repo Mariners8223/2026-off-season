@@ -7,6 +7,7 @@ import edu.wpi.first.math.geometry.Translation2d;
 import frc.robot.Constants;
 import frc.robot.Robot;
 import frc.robot.RobotContainer;
+import frc.robot.subsystems.Vision.VisionConstants;
 
 /**
  * Where things are on the field relative to the robot: the hub, the trenches and the alliance zone.
@@ -25,9 +26,16 @@ public final class FieldGeometry {
         return hub;
     }
 
+    /**
+     * Distance from the robot to the hub, in meters.
+     * With vision off the pose isn't trustworthy, so this returns the manual-shot distance instead
+     * (Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE): every shot is then set up like the manual shot.
+     */
     public static double distanceFromHub() {
-        return 1;
-        //TODO: UNDO: return RobotContainer.driveBase.getPose().getTranslation().getDistance(hubPose().getTranslation());
+        if (!VisionConstants.VISION_ENABLED) {
+            return Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE;
+        }
+        return RobotContainer.driveBase.getPose().getTranslation().getDistance(hubPose().getTranslation());
     }
 
     public static double angleToHub() {
@@ -36,7 +44,11 @@ public final class FieldGeometry {
     // #endregion
 
     // #region Shooting and passing
+    /** With vision off this is the manual-shot distance too (see distanceFromHub()). */
     public static double passDistance() {
+        if (!VisionConstants.VISION_ENABLED) {
+            return Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE;
+        }
         return (distanceFromHub() + getDistanceToNearestTrench()) / 2;
     }
 
