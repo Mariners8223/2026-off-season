@@ -10,7 +10,8 @@ public class transferConstants {
     public static final boolean isBrushless = true;
     public static final double DUTY_CYCLE = 1;
     public static final boolean isInverted = false;
-    public static final int CURRENT_LIMIT = 100;
+    // Spark Flex: CURRENT_LIMIT = normal (smart) limit, CURRENT_THRESHOLD = emergency cutoff. The cutoff must be higher.
+    public static final int CURRENT_LIMIT = 60;
     public static final int CURRENT_THRESHOLD = 80;
     public static final ControllerLocation FUNNEL_CONTROLLER_LOCATION = ControllerLocation.MOTOR;
     public final static int FUNNEL_MOTOR_ID = 17; 
