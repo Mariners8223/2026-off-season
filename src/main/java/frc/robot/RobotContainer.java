@@ -281,11 +281,13 @@ public class RobotContainer {
         driveController.L1().whileTrue(intakeWithSlowDrive.get());
         // driveController.L2().whileTrue(pass.get());
 
+
+        // Hold R1: spin up, set the hood and aim right away; feed and cycle the intake only once ready to shoot.
         driveController.R1().whileTrue(shoot.get());
-        driveController.R1().whileTrue(feed.get());
-        driveController.R1().whileTrue(cycleIntakeWhileShooting.get());
-        //driveController.R1().whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
-        //.and(ShotReadiness::readyToShoot)
+        driveController.R1()
+            .and(ShotReadiness::readyToShoot)
+            .whileTrue(feed.get())
+            .whileTrue(cycleIntakeWhileShooting.get());
 
 
         // fix: CHANGE: new. Hold cross = manual shot (fixed distance, the driver aims).
@@ -309,7 +311,6 @@ public class RobotContainer {
         );
 
 
-        // driveController.R1().whileTrue(Flywheel.get());
         // new Trigger(() -> rackAndPinion.isJammed() && intakeExtended)
         // .onTrue(retractIntake.get());
 
@@ -329,9 +330,7 @@ public class RobotContainer {
                         driveBase::removeDefaultCommand)
                         .ignoringDisable(true));
 
-        driveController.PS().onTrue(driveBase.resetOnlyDirection());
-        driveController.cross().whileTrue(new kickerOn(kicker));
-        
+        driveController.PS().onTrue(driveBase.resetOnlyDirection());        
 
         driveController.povRight().whileTrue(new MinorAdjust(driveBase,
         AdjustmentDirection.RIGHT));
