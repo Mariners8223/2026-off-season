@@ -1,17 +1,12 @@
 
 package frc.robot;
 
-import static edu.wpi.first.units.Units.Second;
 
 import java.util.function.Supplier;
 
-import org.littletonrobotics.conduit.ConduitApi;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import org.json.simple.parser.ParseException;
-import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands; 
-import com.pathplanner.lib.commands.PathPlannerAuto;
 import com.pathplanner.lib.path.GoalEndState;
 import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
@@ -20,18 +15,12 @@ import com.pathplanner.lib.util.FlippingUtil;
 import java.io.IOException;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.RobotState;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.StartEndCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -59,6 +48,8 @@ import frc.robot.subsystems.Intake.transfer.transferSubsystem;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 import frc.robot.subsystems.Shooter.hood.hoodSubsystem;
 import frc.robot.subsystems.Shooter.kicker.kickerSubsystem;
+import frc.robot.util.AutoSelector;
+import frc.robot.util.DashboardPublisher;
 import frc.robot.util.FieldGeometry;
 import frc.robot.util.ShotReadiness;
 import frc.robot.util.SysIdBindings;
@@ -66,15 +57,9 @@ import frc.util.HubTracker;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelSysID;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.BooleanSupplier;
 
 public class RobotContainer {
 
-    public static Alert controllerDisconnected = new Alert("Drive Controller Disconnect", AlertType.kError);
-    public static Alert brownoutBattery = new Alert("BROWNOUT", AlertType.kError);
 
     public static CommandPS5Controller driveController;
     public static DriveBase driveBase;
@@ -97,10 +82,6 @@ public class RobotContainer {
     public static boolean stopCyclingRequested = false;
     public static boolean isShooting = false;
 
-    public static LoggedDashboardChooser<Command> autoChooser;
-    public static LoggedDashboardChooser<String> sideChooser;
-    public static LoggedDashboardChooser<String> preWarm;
-    public static HashMap<String, Command> mirroredAutoMap = new HashMap<>();
 
     public static flyWheelSysID flyWheelSysID;
     // #region Premade Commands
@@ -151,7 +132,8 @@ public class RobotContainer {
         configureNamedCommands();
         configureMechanismBindings();
         configureDriveBindings();
-        configureChoosers();
+        AutoSelector.configure();
+        DashboardPublisher.configure();
         SysIdBindings.configure(driveController, flyWheelSysID); // does nothing unless SysIdBindings.ENABLED
     }
     
@@ -333,7 +315,7 @@ public class RobotContainer {
         // new Trigger(() -> ((HubTracker.isActive(Robot.isRedAlliance ? Alliance.Red :
         // Alliance.Blue)) && !isShooting))
         // .whileTrue(warmpupshooterMin.get());
-        // new Trigger(() ->(getPreWarm() && !isShooting))
+        // new Trigger(() ->(DashboardPublisher.getPreWarm() && !isShooting))
         // .whileTrue(warmpupshooterMin.get());
         // driveController.R1().whileTrue(Test.get());
 
@@ -369,77 +351,7 @@ public class RobotContainer {
     }
 
     // #endregion
-    //// #region Choosers
-    public static void configureChoosers() {
-        List<String> namesOfAutos = AutoBuilder.getAllAutoNames();
-
-        autoChooser = new LoggedDashboardChooser<>("chooser");
-
-        for (String autoName : namesOfAutos) {
-            System.out.println("Loading auto: " + autoName);
-            try {
-                PathPlannerAuto auto = new PathPlannerAuto(autoName);
-                PathPlannerAuto mirrored = new PathPlannerAuto(autoName, true);
-                autoChooser.addOption(auto.getName(), auto);
-                mirroredAutoMap.put(autoName, mirrored);
-            } catch (Exception e) {
-                DriverStation.reportError("Skipping broken auto '" + autoName + "': " + e.getMessage(),
-                        e.getStackTrace()); 
-            }
-        }
-
-        autoChooser.addDefaultOption("Do Nothing", new InstantCommand());
-        SmartDashboard.putData("chooser", autoChooser.getSendableChooser());
-
-        new Trigger(RobotState::isEnabled).and(RobotState::isTeleop)
-                .onTrue(new InstantCommand(() -> Robot.clearObjectPoseField("AutoPath")).ignoringDisable(true));
-        new Trigger(RobotState::isDisabled).and(checkForPathChoiceUpdate).onTrue(
-                new InstantCommand(() -> updateFieldFromAuto(autoChooser.get().getName())).ignoringDisable(true));
-
-        sideChooser = new LoggedDashboardChooser<>("sideChooser");
-        sideChooser.addDefaultOption("right", "right");
-        sideChooser.addOption("left", "left");
-        SmartDashboard.putData("sideChooser", sideChooser.getSendableChooser());
-
-        preWarm = new LoggedDashboardChooser<>("preWarm?");
-        preWarm.addDefaultOption("OFF", "OFF");
-        preWarm.addOption("ON", "ON");
-        SmartDashboard.putData("preWarm?", preWarm.getSendableChooser());
-    }
-
-    private static void updateFieldFromAuto(String autoName) {
-        List<Pose2d> poses = new ArrayList<>();
-
-        try {
-            PathPlannerAuto.getPathGroupFromAutoFile(autoName).forEach(path -> {
-                poses.addAll(path.getPathPoses());
-            });
-        } catch (IOException | ParseException e) {
-            DriverStation.reportError("Error loading auto path", e.getStackTrace()); //
-        }
-
-        Robot.setTrajectoryField("AutoPath", poses);
-    }
-
-    private static final BooleanSupplier checkForPathChoiceUpdate = new BooleanSupplier() {
-        private String lastAutoName = "InstantCommand";
-
-        @Override
-        public boolean getAsBoolean() {
-            if (autoChooser.get() == null)
-                return false;
-
-            String currentAutoName = autoChooser.get().getName();
-
-            try {
-                return !Objects.equals(lastAutoName, currentAutoName);
-            } finally {
-                lastAutoName = currentAutoName;
-            }
-
-        }
-    };
-
+    // #region Tuning
     public static Command getTuningCommand() {
         return Commands.parallel(
                 hood.tuningCommand(),
@@ -449,15 +361,9 @@ public class RobotContainer {
                 rackAndPinion.tuningCommand(),
                 rollers.tuningCommand()).withName("Tuning Mode");
     }
-
-    public static Command getAuto() {
-        Command selected = autoChooser.get();
-        if (sideChooser.get().equals("right"))
-            return selected;
-        return mirroredAutoMap.getOrDefault(selected.getName(), selected);
-    }
-
     // #endregion
+
+    // #region Trench Paths
     public static void configureTrenchPaths() {
         try {
             upLeftTrenchPath = PathPlannerPath.fromPathFile("UpLeft");
@@ -487,38 +393,6 @@ public class RobotContainer {
         Logger.recordOutput("Trench/Flipped Trench Path", flippedTargetPath.getPathPoses().toArray(new Pose2d[0]));
 
         return driveBase.pathFindToPathAndFollow(targetPath);
-    }
-
-    // #region Periodic Updates
-    public static void pollAlerts() {
-        controllerDisconnected.set(!driveController.isConnected());
-        brownoutBattery.set(RobotController.isBrownedOut());
-    }
-
-    public static boolean getPreWarm() {
-        return preWarm != null && "ON".equals(preWarm.get());
-    }
-
-    public static void updateElastic() {
-        Alliance alliance = Robot.isRedAlliance ? Alliance.Red : Alliance.Blue;
-        SmartDashboard.putNumber("Battery Voltage", RobotController.getBatteryVoltage());
-        SmartDashboard.putNumber("Robot Velocity", driveBase.getVelocity());
-        SmartDashboard.putNumber("Match Time", Timer.getMatchTime());
-        SmartDashboard.putNumber("PDH Voltage", ConduitApi.getInstance().getPDPVoltage());
-
-        SmartDashboard.putBoolean("Is Hub Active", HubTracker.isActive(alliance));
-        SmartDashboard.putNumber("Time left in Shift",
-                Math.floor(HubTracker.timeRemainingInCurrentShift().orElseGet(() -> Second.zero()).in(Second) * 100)
-                        / 100);
-        SmartDashboard.putString("Current Shift",
-                HubTracker.getCurrentShift().orElseGet(() -> HubTracker.Shift.AUTO).toString());
-
-        SmartDashboard.putNumber("Fuel Approximation", fuelApproximation);
-        SmartDashboard.putNumber("Distance to Hub", FieldGeometry.distanceFromHub());
-        SmartDashboard.putBoolean("In Alliance Zone", FieldGeometry.inAllianceZone());
-        SmartDashboard.putBoolean("Ready To Shoot", ShotReadiness.readyToShoot());
-        SmartDashboard.putBoolean("Pose Confident", vision.isPoseConfident());
-        SmartDashboard.putString("intakeState", rackAndPinion.rackAndPinionState().name());
     }
     // #endregion
 }

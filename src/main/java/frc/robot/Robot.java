@@ -25,6 +25,8 @@ import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.util.AutoSelector;
+import frc.robot.util.DashboardPublisher;
 import frc.util.Elastic;
 
 
@@ -103,8 +105,8 @@ public class Robot extends LoggedRobot {
     public void robotPeriodic() {
         CommandScheduler.getInstance().run();
 
-        RobotContainer.pollAlerts();
-        RobotContainer.updateElastic();
+        DashboardPublisher.pollAlerts();
+        DashboardPublisher.update();
     }
 
     @Override
@@ -117,7 +119,7 @@ public class Robot extends LoggedRobot {
         Elastic.selectTab(1);
         updateAlliance();
 
-        autonomousCommand = RobotContainer.getAuto();
+        autonomousCommand = AutoSelector.getAuto();
         if (autonomousCommand != null) {
             CommandScheduler.getInstance().schedule(autonomousCommand);
         }
