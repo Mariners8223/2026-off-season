@@ -27,8 +27,7 @@ public class RollerConstants {
     public static final double STALL_DEBOUNCE_SECONDS = 0.2;
     /** Ignore stalls for this long after the rollers (re)start forward, since spin-up also draws high current. */
     public static final double STALL_IGNORE_AFTER_START_SECONDS = 0.3;
-    /** How long to spin backwards after a stall. */
-    public static final double UNJAM_REVERSE_SECONDS = 0.5;
+    // How long to spin backwards after a stall: RobotContainer.ROLLER_UNJAM_SECONDS.
     /** Duty cycle while unjamming (backwards). */
     public static final double UNJAM_DUTY_CYCLE = -DUTY_CYCLE;
 
