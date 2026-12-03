@@ -23,7 +23,6 @@ import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -64,6 +63,7 @@ import frc.robot.subsystems.Shooter.flywheel.flyWheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 import frc.robot.subsystems.Shooter.hood.hoodSubsystem;
 import frc.robot.subsystems.Shooter.kicker.kickerSubsystem;
+import frc.robot.util.FieldGeometry;
 import frc.robot.util.SysIdBindings;
 import frc.util.HubTracker;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelSysID;
@@ -207,21 +207,21 @@ public class RobotContainer {
             Commands.parallel(
                 Commands.either(Commands.none(), extendIntake.get(), () -> intakeExtended),
                 new rollersReverse(rollers),
-                Commands.either(new transferReverse(transfer), Commands.none(), () -> !inAllianceZone())
+                Commands.either(new transferReverse(transfer), Commands.none(), () -> !FieldGeometry.inAllianceZone())
             ).withName("Outtake");
         pass = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
-                new flyWheelCommand(flywheel, RobotContainer::passDistance),
-                new openHood(hood, () -> passDistance()),
-                new AimDriving(driveBase, driveController, RobotContainer::getShootingAngle)
+                new flyWheelCommand(flywheel, FieldGeometry::passDistance),
+                new openHood(hood, FieldGeometry::passDistance),
+                new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle)
             ).withName("Pass");
         shoot = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
-                new flyWheelCommand(flywheel, RobotContainer::distanceFromHub),
-                new openHood(hood, () -> distanceFromHub()),
-                new AimDriving(driveBase, driveController, RobotContainer::getShootingAngle)
+                new flyWheelCommand(flywheel, FieldGeometry::distanceFromHub),
+                new openHood(hood, FieldGeometry::distanceFromHub),
+                new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle)
             ).withName("Shoot");
         manualShoot = () ->
             Commands.parallel(
@@ -257,7 +257,7 @@ public class RobotContainer {
             new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.AUTO_TRENCH_SHOOTING_DISTANCE)
                 .withName("WarmpupshooterAutoTrench");
         aimAtHub = () ->
-            new AimDriving(driveBase, driveController, RobotContainer::angleToHub)
+            new AimDriving(driveBase, driveController, FieldGeometry::angleToHub)
                 .withName("Aim At Hub");
         shootWhenReady = () ->
             shoot.get().alongWith(
@@ -499,7 +499,7 @@ public class RobotContainer {
     public static boolean readyToShoot() {
 
         double aimErrorDeg = Math
-                .toDegrees(MathUtil.angleModulus(getShootingAngle() - driveBase.getHeading().getRadians()));
+                .toDegrees(MathUtil.angleModulus(FieldGeometry.getShootingAngle() - driveBase.getHeading().getRadians()));
         boolean aimed = Math.abs(aimErrorDeg) < Constants.SHOOTING_ANGLE_TOLERANCE;
         boolean poseOk = DriverStation.isAutonomous() || vision.isPoseConfident();
         boolean hoodReady = hood.atAngle();
@@ -524,74 +524,7 @@ public class RobotContainer {
         return manualReadyToShootDebouncer.calculate(hood.atAngle() && flywheel.atSpeed());
     }
 
-    private static Pose2d hubPose() {
-        Pose2d hub = Constants.FieldConstants.HUB_POSITION;
-
-        if (Robot.isRedAlliance) {
-            hub = FlippingUtil.flipFieldPose(hub);
-        }
-        return hub;
-    }
-
-    public static double distanceFromHub() {
-        return 1;
-        //TODO: UNDO: return driveBase.getPose().getTranslation().getDistance(hubPose().getTranslation());
-    }
-
-    public static double angleToHub() {
-        return driveBase.getAngleToPose(hubPose());
-    }
-
-    public static double passDistance() {
-        return (distanceFromHub() + getDistanceToNearestTrench()) / 2;
-    }
-
-    public static double getShootingAngle() {
-        if (inAllianceZone()) {
-            return angleToHub();
-        } else {
-            return (getAngleToNearestTrench() + angleToHub()) / 2;
-        }
-    }
-
-    public static boolean inAllianceZone() {
-        if (Robot.isRedAlliance)
-            return driveBase.getPose().getX() > Constants.FieldConstants.RED_ALLIANCE_ZONE_X;
-        else
-            return driveBase.getPose().getX() < Constants.FieldConstants.BLUE_ALLIANCE_ZONE_X;
-    }
     // #endregion
-
-    // #region Trench Helpers
-    public static Pose2d NearestTrench() {
-        Pose2d upTrench;
-        Pose2d downTrench;
-
-        if (Robot.isRedAlliance) {
-            upTrench = Constants.TrenchLocations.upLeftTrench;
-            downTrench = Constants.TrenchLocations.downLeftTrench;
-        } else {
-            upTrench = Constants.TrenchLocations.upRightTrench;
-            downTrench = Constants.TrenchLocations.downRightTrench;
-        }
-        Translation2d robot = driveBase.getPose().getTranslation();
-        double distanceToUp = robot.getDistance(upTrench.getTranslation());
-        double distanceToDown = robot.getDistance(downTrench.getTranslation());
-        if (distanceToUp < distanceToDown) {
-            return upTrench;
-        } else {
-            return downTrench;
-        }
-    }
-
-    public static double getDistanceToNearestTrench() {
-        return driveBase.getPose().getTranslation().getDistance(NearestTrench().getTranslation());
-    }
-
-    public static double getAngleToNearestTrench() {
-        return driveBase.getAngleToPose(NearestTrench());
-
-    }
 
     private static final Debouncer currentJumpsInFlywheel = new Debouncer(0.6, DebounceType.kRising);
 
@@ -626,8 +559,8 @@ public class RobotContainer {
                 HubTracker.getCurrentShift().orElseGet(() -> HubTracker.Shift.AUTO).toString());
 
         SmartDashboard.putNumber("Fuel Approximation", fuelApproximation);
-        SmartDashboard.putNumber("Distance to Hub", distanceFromHub());
-        SmartDashboard.putBoolean("In Alliance Zone", inAllianceZone());
+        SmartDashboard.putNumber("Distance to Hub", FieldGeometry.distanceFromHub());
+        SmartDashboard.putBoolean("In Alliance Zone", FieldGeometry.inAllianceZone());
         SmartDashboard.putBoolean("Ready To Shoot", readyToShoot());
         SmartDashboard.putBoolean("Pose Confident", vision.isPoseConfident());
         SmartDashboard.putString("intakeState", rackAndPinion.rackAndPinionState().name());
