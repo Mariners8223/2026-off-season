@@ -25,6 +25,11 @@ public class kickerSubsystem extends SubsystemBase {
         }
         targetRPM = rpm;
     }
+    /** Open loop, -1 to 1. Turns off RPM control so periodic() doesn't override it. */
+    public void setDutyCycle(double dutyCycle) {
+        targetRPM = 0;
+        io.setDutyCycle(dutyCycle);
+    }
     public void stop() {
         targetRPM = 0;
         io.setRPS(0, 0);  

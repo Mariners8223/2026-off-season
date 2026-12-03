@@ -17,6 +17,7 @@ public class kickerConstants {
     public static final boolean FOLLOW_MOTOR_INVERTED_FROM_LEAD = true;
     public static final double KICKER_EJECT_SPEED = -0.8;
     public static final double RPM = 3000;
+    public static final double DUTY_CYCLE = 0.8; // used by kickerOn
     public static final double KS = 0;
     public static final double KV = 0;
     public static final double KP = 0;

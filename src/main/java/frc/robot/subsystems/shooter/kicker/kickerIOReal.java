@@ -26,6 +26,11 @@ public class kickerIOReal implements kickerIO {
     }
 
     @Override
+    public void setDutyCycle(double dutyCycle) {
+        leadMotor.setDutyCycle(dutyCycle);
+    }
+
+    @Override
     public void update(kickerIOInputs inputs) {
         inputs.currentRPM = leadMotor.getVelocity() * 60;
     }
