@@ -20,7 +20,7 @@ public class hoodConstants {
     public static final double POSITION_TOLERANCE_IN_MOTOR_ROTATIONS = 0.005;
 
     public static final double HOMING_DUTY_CYCLE = 0.1; 
-    public static final double HOMING_CURRENT_THRESHOLD_AMPS = 30; 
+    public static final double HOMING_CURRENT_THRESHOLD_AMPS = 25; 
     public static final double HOMING_CURRENT_DEBOUNCE_SECONDS = 0.1; 
     public static final double HOMING_IGNORE_START_SECONDS = 0.5;
     public static final double HOMING_TIMEOUT_SECONDS = 10;

@@ -21,6 +21,7 @@ import edu.wpi.first.wpilibj.RobotState;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
+import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
 import edu.wpi.first.wpilibj2.command.StartEndCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -43,6 +44,7 @@ import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionConstants;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullExtension;
 import frc.robot.subsystems.Intake.rackAndPinion.intakeFullRetraction;
 import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionSubsystem;
+import frc.robot.subsystems.Intake.rackAndPinion.slightlyOpenAndCloseIntake;
 import frc.robot.subsystems.Intake.transfer.transferOn;
 import frc.robot.subsystems.Intake.transfer.transferReverse;
 import frc.robot.subsystems.Intake.transfer.transferSubsystem;
@@ -157,9 +159,11 @@ public class RobotContainer {
         homeHood = () -> new homeHood(hood).withName("Hood Homing");
  
         intakeWithSlowDrive = () ->
-            new RollerCommands(rollers)
-                .alongWith(Commands.startEnd(DriveCommand::slowSpeed, DriveCommand::fullSpeed))
-                .withName("Intake");
+            new ParallelCommandGroup(
+                new RollerCommands(rollers)
+                    .alongWith(Commands.startEnd(DriveCommand::slowSpeed, DriveCommand::fullSpeed))
+                    .withName("Intake"),
+                new slightlyOpenAndCloseIntake(rackAndPinion).repeatedly());
  
         extendIntake = () ->
             new intakeFullExtension(rackAndPinion)
@@ -317,6 +321,7 @@ public class RobotContainer {
     // #region Bindings
     public static void configureMechanismBindings() {
         driveController.L1().whileTrue(intakeWithSlowDrive.get());
+        // driveController.L1().whileTrue(new slightlyOpenAndCloseIntake(rackAndPinion));
         // driveController.L2().whileTrue(pass.get());
 
 
