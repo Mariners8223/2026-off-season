@@ -18,9 +18,6 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.util.FileVersionException;
 import com.pathplanner.lib.util.FlippingUtil;
 import java.io.IOException;
-import edu.wpi.first.math.MathUtil; 
-import edu.wpi.first.math.filter.Debouncer;
-import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Alert;
@@ -59,11 +56,11 @@ import frc.robot.subsystems.Intake.rackAndPinion.rackAndPinionSubsystem;
 import frc.robot.subsystems.Intake.transfer.transferOn;
 import frc.robot.subsystems.Intake.transfer.transferReverse;
 import frc.robot.subsystems.Intake.transfer.transferSubsystem;
-import frc.robot.subsystems.Shooter.flywheel.flyWheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelsubsystem;
 import frc.robot.subsystems.Shooter.hood.hoodSubsystem;
 import frc.robot.subsystems.Shooter.kicker.kickerSubsystem;
 import frc.robot.util.FieldGeometry;
+import frc.robot.util.ShotReadiness;
 import frc.robot.util.SysIdBindings;
 import frc.util.HubTracker;
 import frc.robot.subsystems.Shooter.flywheel.flyWheelSysID;
@@ -230,7 +227,7 @@ public class RobotContainer {
                 new openHood(hood, () -> Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE)
             ).withName("Manual Shoot");
         shootWhileAuto = () -> Commands.runOnce(() -> {
-            if (areBallsGoingIntoShooter()) {
+            if (ShotReadiness.areBallsGoingIntoShooter()) {
                 CommandScheduler.getInstance().schedule(shoot.get());
             } 
             });
@@ -261,7 +258,7 @@ public class RobotContainer {
                 .withName("Aim At Hub");
         shootWhenReady = () ->
             shoot.get().alongWith(
-                Commands.waitUntil(RobotContainer::readyToShoot).withTimeout(1.5)
+                Commands.waitUntil(ShotReadiness::readyToShoot).withTimeout(1.5)
                     .andThen(feed.get()))
                 .withName("Shoot When Ready");
         startRollers = () ->
@@ -305,7 +302,7 @@ public class RobotContainer {
         driveController.R1().whileTrue(feed.get());
         driveController.R1().whileTrue(cycleIntakeWhileShooting.get());
         //driveController.R1().whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
-//                          .and(RobotContainer::readyToShoot)
+//                          .and(ShotReadiness::readyToShoot)
 
 
         // fix: CHANGE: new. Hold cross = manual shot (fixed distance, the driver aims).
@@ -313,7 +310,7 @@ public class RobotContainer {
         // are ready. It does not check the pose or the robot angle at all, so it still
         // works when the pose is wrong.
         driveController.cross().whileTrue(manualShoot.get());
-        driveController.cross().and(RobotContainer::manualReadyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
+        driveController.cross().and(ShotReadiness::manualReadyToShoot).whileTrue(feed.get()).whileTrue(cycleIntakeWhileShooting.get());
 
         driveController.triangle().whileTrue(outtake.get());
         // driveController.R3().onTrue(toggleHood.get());
@@ -492,48 +489,6 @@ public class RobotContainer {
         return driveBase.pathFindToPathAndFollow(targetPath);
     }
 
-    // #region Shooting Helpers
-    private static final Debouncer readyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);
-
-
-    public static boolean readyToShoot() {
-
-        double aimErrorDeg = Math
-                .toDegrees(MathUtil.angleModulus(FieldGeometry.getShootingAngle() - driveBase.getHeading().getRadians()));
-        boolean aimed = Math.abs(aimErrorDeg) < Constants.SHOOTING_ANGLE_TOLERANCE;
-        boolean poseOk = DriverStation.isAutonomous() || vision.isPoseConfident();
-        boolean hoodReady = hood.atAngle();
-        boolean flywheelReady = flywheel.atSpeed();
-        boolean kickerReady = kicker.atSpeed();
-
-        Logger.recordOutput("Shooter/Aim Error deg", aimErrorDeg);
-        Logger.recordOutput("Shooter/Ready/Aimed", aimed);
-        Logger.recordOutput("Shooter/Ready/Pose OK", poseOk);
-        Logger.recordOutput("Shooter/Ready/Hood", hoodReady);
-        Logger.recordOutput("Shooter/Ready/Flywheel", flywheelReady);
-        Logger.recordOutput("Shooter/Ready/Kicker", kickerReady);
-        
-        return true;
-
-        //return Debouncer.calculate(aimed && poseOk && hoodReady && flywheelReady && kickerReady);
-    }
-
-    private static final Debouncer manualReadyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);
-
-    public static boolean manualReadyToShoot() {
-        return manualReadyToShootDebouncer.calculate(hood.atAngle() && flywheel.atSpeed());
-    }
-
-    // #endregion
-
-    private static final Debouncer currentJumpsInFlywheel = new Debouncer(0.6, DebounceType.kRising);
-
-    public static Boolean areBallsGoingIntoShooter() {
-        return currentJumpsInFlywheel.calculate(flywheel.getCurrent() > flyWheelConstants.CURRENT_WHEN_SHOOTING);
-    }
-
-    // #endregion
-
     // #region Periodic Updates
     public static void pollAlerts() {
         controllerDisconnected.set(!driveController.isConnected());
@@ -561,7 +516,7 @@ public class RobotContainer {
         SmartDashboard.putNumber("Fuel Approximation", fuelApproximation);
         SmartDashboard.putNumber("Distance to Hub", FieldGeometry.distanceFromHub());
         SmartDashboard.putBoolean("In Alliance Zone", FieldGeometry.inAllianceZone());
-        SmartDashboard.putBoolean("Ready To Shoot", readyToShoot());
+        SmartDashboard.putBoolean("Ready To Shoot", ShotReadiness.readyToShoot());
         SmartDashboard.putBoolean("Pose Confident", vision.isPoseConfident());
         SmartDashboard.putString("intakeState", rackAndPinion.rackAndPinionState().name());
     }

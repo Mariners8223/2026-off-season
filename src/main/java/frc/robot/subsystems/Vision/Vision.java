@@ -250,7 +250,7 @@ public class Vision extends SubsystemBase {
     }
 
     /**
-     * //fix: CHANGE: new. Used by RobotContainer.readyToShoot() (teleop only) and shown on Elastic.
+     * //fix: CHANGE: new. Used by ShotReadiness.readyToShoot() (teleop only) and shown on Elastic.
      *
      * @return true if the pose is good enough to aim and shoot by it
      */
