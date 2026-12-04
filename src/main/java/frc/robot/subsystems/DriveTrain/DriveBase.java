@@ -443,6 +443,23 @@ public class DriveBase extends SubsystemBase {
         poseEstimator.addVisionMeasurement(visionPose, timeStamp, stdDevs);
     }
 
+    public void setStates(SwerveModuleState[] states){
+        for (int i = 0; i < 4; i++) {
+            modules[i].run(states[i]);
+        }
+
+    }
+
+    public void setStatesX(){
+        SwerveModuleState[] states = new SwerveModuleState[4];
+        
+        for(int i = 0; i < 4; i++){
+            states[i] =  new SwerveModuleState(0, Rotation2d.fromDegrees(i%2 == 0 ? 45 : -45));
+            System.out.println(states[i]);
+        }
+        setStates(states);
+    }
+
     /**
      * drives the robot relative to itself
      * @param chassisSpeeds the target chassis speeds of the robot
@@ -452,10 +469,7 @@ public class DriveBase extends SubsystemBase {
 
         targetStates = driveTrainKinematics.toSwerveModuleStates(discreteSpeeds);
         SwerveDriveKinematics.desaturateWheelSpeeds(targetStates, MAX_FREE_WHEEL_SPEED);
-
-        for (int i = 0; i < 4; i++) {
-            targetStates[i] = modules[i].run(targetStates[i]);
-        }
+        setStates(targetStates);
 
         inputs.XspeedInput = chassisSpeeds.vxMetersPerSecond;
         inputs.YspeedInput = chassisSpeeds.vyMetersPerSecond;

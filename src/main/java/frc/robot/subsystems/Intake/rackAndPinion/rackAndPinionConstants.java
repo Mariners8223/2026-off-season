@@ -15,7 +15,7 @@ public class rackAndPinionConstants {
     public static final int currentThreshhold = 40;
     public static final double MAX_PINION_DUTYCYCLE = 0.34;
     /** Full travel of the rack-and-pinion (rotations). This is the motor's soft limit, not how far it opens. */
-    public static final double pinionRotation = -34;
+    public static final double pinionRotation = -36;
     /**
      * HOW FAR THE INTAKE OPENS, as a fraction of full travel: 1.0 = all the way out (pinionRotation), 0.8 = 80%.
      * Change this to set it permanently. To try values live, edit "/Tuning/Intake/Open Fraction" in AdvantageScope
