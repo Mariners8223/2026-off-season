@@ -10,6 +10,7 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import frc.robot.Robot;
+import frc.robot.RobotContainer;
 import frc.robot.subsystems.DriveTrain.DriveBase;
 import frc.robot.subsystems.DriveTrain.DriveBaseConstants;
 import frc.robot.subsystems.DriveTrain.SwerveModules.DevBotConstants;
@@ -58,6 +59,13 @@ public class AimDriving extends Command {
         //sets the value of the 3 vectors we need (accounting for drift)
         double leftX = -deadBand(controller.getLeftY());
         double leftY = -deadBand(controller.getLeftX());
+
+        // While feeding a shot (already aimed), hold the wheels in an X so the robot can't be pushed.
+        // Moving the left stick still drives normally.
+        if (RobotContainer.xLockWhileShooting && leftX == 0 && leftY == 0) {
+            driveBase.setStatesX();
+            return;
+        }
 
         leftX *= R2Axis * MAX_FREE_WHEEL_SPEED;
         leftY *= R2Axis * MAX_FREE_WHEEL_SPEED;

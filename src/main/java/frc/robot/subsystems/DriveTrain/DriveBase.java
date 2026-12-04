@@ -443,19 +443,25 @@ public class DriveBase extends SubsystemBase {
         poseEstimator.addVisionMeasurement(visionPose, timeStamp, stdDevs);
     }
 
+    /**
+     * sends the given states to the modules
+     * @param states in order of front left, front right, back left, back right
+     */
     public void setStates(SwerveModuleState[] states){
         for (int i = 0; i < 4; i++) {
-            modules[i].run(states[i]);
+            targetStates[i] = modules[i].run(states[i]);
         }
-
     }
 
+    /**
+     * stops the robot with the wheels in an X shape (each wheel points at the robot's center),
+     * so it is hard to push the robot around.
+     */
     public void setStatesX(){
         SwerveModuleState[] states = new SwerveModuleState[4];
-        
+
         for(int i = 0; i < 4; i++){
-            states[i] =  new SwerveModuleState(0, Rotation2d.fromDegrees(i%2 == 0 ? 45 : -45));
-            System.out.println(states[i]);
+            states[i] = new SwerveModuleState(0, DriveBaseConstants.MODULE_TRANSLATIONS[i].getAngle());
         }
         setStates(states);
     }

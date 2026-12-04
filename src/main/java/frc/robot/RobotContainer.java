@@ -90,6 +90,10 @@ public class RobotContainer {
     /** Set by square while R1 or cross is held: no intake cycling until both are released. */
     public static boolean cyclingBlocked = false;
     public static boolean isShooting = false;
+    /** True while a shot is feeding: DriveCommand / AimDriving hold the wheels in an X unless the driver moves a stick. */
+    public static boolean xLockWhileShooting = false;
+    /** Set to false to turn off the X-lock while shooting. */
+    public static final boolean X_LOCK_WHEN_SHOOTING_ENABLED = true;
 
 
     public static flyWheelSysID flyWheelSysID;
@@ -347,6 +351,14 @@ public class RobotContainer {
         Trigger crossSpunUp = driveController.cross().debounce(MANUAL_SHOT_SPINUP_SECONDS);
         crossSpunUp.whileTrue(feed.get().withName("Manual Shot Feed"));
         crossSpunUp.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
+
+        // Wheels in an X while feeding (R1 once ready, cross once spun up). This only sets a flag that the
+        // drive commands read, so it doesn't take the drivebase and doesn't cancel the aiming in shoot.
+        if (X_LOCK_WHEN_SHOOTING_ENABLED) {
+            r1Ready.or(crossSpunUp).whileTrue(
+                Commands.startEnd(() -> xLockWhileShooting = true, () -> xLockWhileShooting = false)
+                    .withName("X Lock While Shooting"));
+        }
 
         // Let cycling run again once the driver lets go of both shooting buttons.
         driveController.R1().or(driveController.cross())

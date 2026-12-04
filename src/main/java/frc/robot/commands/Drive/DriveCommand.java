@@ -5,6 +5,7 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import frc.robot.Robot;
+import frc.robot.RobotContainer;
 import frc.robot.subsystems.DriveTrain.DriveBase;
 
 import frc.robot.subsystems.DriveTrain.SwerveModules.DevBotConstants;
@@ -67,6 +68,13 @@ public class DriveCommand extends Command {
         double leftX = -deadBand(controller.getLeftY());
         double leftY = -deadBand(controller.getLeftX());
         double rightX = -deadBand(controller.getRightX());
+
+        // While feeding a shot, hold the wheels in an X so the robot can't be pushed.
+        // Moving either stick still drives normally.
+        if (RobotContainer.xLockWhileShooting && leftX == 0 && leftY == 0 && rightX == 0) {
+            driveBase.setStatesX();
+            return;
+        }
 
         leftX *= R2Axis * MAX_FREE_WHEEL_SPEED;
         leftY *= R2Axis * MAX_FREE_WHEEL_SPEED;
