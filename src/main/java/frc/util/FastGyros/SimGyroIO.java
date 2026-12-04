@@ -1,25 +1,36 @@
 package frc.util.FastGyros;
 
+import java.util.function.Supplier;
+
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Twist2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.util.sendable.SendableBuilder;
 
-import java.util.function.Supplier;
-
-public class SimGyroIO extends GyroIO{
+/**
+ * A simulated gyro: the heading is integrated from the wheel odometry twist and the acceleration is the change
+ * in chassis speed every 0.02 s. Pitch and roll are always 0.
+ */
+public class SimGyroIO extends GyroIO {
 
     private final Supplier<Twist2d> twistSupplier;
     private final Supplier<ChassisSpeeds> chassisSpeedsSupplier;
 
-    private double prevVelocityX = 0;
-    private double prevVelocityY = 0;
+    private double previousVelocityX = 0;
+    private double previousVelocityY = 0;
 
+    /**
+     * Creates the simulated gyro.
+     *
+     * @param twistSupplier         how far the robot moved since the last loop (from the module deltas)
+     * @param chassisSpeedsSupplier the current robot-relative chassis speeds
+     */
     public SimGyroIO(Supplier<Twist2d> twistSupplier, Supplier<ChassisSpeeds> chassisSpeedsSupplier) {
         this.twistSupplier = twistSupplier;
         this.chassisSpeedsSupplier = chassisSpeedsSupplier;
     }
 
+    /** Integrates the heading and calculates the acceleration and yaw rate from the last loop. */
     @Override
     public void updateInputs() {
         Twist2d twist = twistSupplier.get();
@@ -28,17 +39,13 @@ public class SimGyroIO extends GyroIO{
         inputs.angle = Rotation2d.fromRadians(twist.dtheta + inputs.angle.getRadians());
         inputs.yaw = -inputs.angle.getDegrees();
 
-        inputs.accelerationX = (chassisSpeeds.vxMetersPerSecond - prevVelocityX) / 0.02;
-        inputs.accelerationY = (chassisSpeeds.vyMetersPerSecond - prevVelocityY) / 0.02;
+        inputs.accelerationX = (chassisSpeeds.vxMetersPerSecond - previousVelocityX) / 0.02;
+        inputs.accelerationY = (chassisSpeeds.vyMetersPerSecond - previousVelocityY) / 0.02;
 
-        prevVelocityX = chassisSpeeds.vxMetersPerSecond;
-        prevVelocityY = chassisSpeeds.vyMetersPerSecond;
+        previousVelocityX = chassisSpeeds.vxMetersPerSecond;
+        previousVelocityY = chassisSpeeds.vyMetersPerSecond;
 
-        //fix: CHANGE: convert to degrees per second, right positive (it was radians per second, left positive).
-        // REASON: GyroIO.getYawRate() promises deg/s with right positive, and PigeonIO does that. Vision's
-        // "Spinning Too Fast" filter compares against deg/s, so in sim it never triggered.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    inputs.yawRate = twist.dtheta / 0.02;
+        // GyroIO promises degrees per second with right positive.
         inputs.yawRate = -Math.toDegrees(twist.dtheta / 0.02);
     }
 
@@ -77,11 +84,21 @@ public class SimGyroIO extends GyroIO{
         return inputs.accelerationY;
     }
 
+    /**
+     * Sets the simulated heading.
+     *
+     * @param newAngle the heading to report from now on
+     */
     @Override
     public void reset(Rotation2d newAngle) {
         inputs.angle = newAngle;
     }
 
+    /**
+     * Shows the simulated gyro on the dashboard as a "Gyro" widget.
+     *
+     * @param builder the dashboard builder
+     */
     @Override
     public void initSendable(SendableBuilder builder) {
         builder.setSmartDashboardType("Gyro");

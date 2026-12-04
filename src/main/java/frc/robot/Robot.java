@@ -18,10 +18,10 @@ import com.pathplanner.lib.util.PathPlannerLogging;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.net.WebServer;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
+import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
@@ -29,35 +29,32 @@ import frc.robot.util.AutoSelector;
 import frc.robot.util.DashboardPublisher;
 import frc.util.Elastic;
 
-
+/** The robot program: sets up AdvantageKit logging, creates RobotContainer and runs the mode hooks. */
 public class Robot extends LoggedRobot {
-    private Command autonomousCommand;
-    private Command tuningCommand;
+    /** Updated while disabled and at the start of auto and teleop. */
     public static boolean isRedAlliance = false;
 
+    /** The "Field" widget on the dashboard. */
     private static final Field2d field = new Field2d();
 
+    private Command autonomousCommand;
 
+    /**
+     * Sets up logging (real robot: log file + NetworkTables; simulation: NetworkTables; replay: reads a log file and
+     * writes a "_sim" log), then creates RobotContainer and the dashboard widgets.
+     */
     public Robot() {
         Logger.recordMetadata("ProjectName", "MyProject");
 
-        //fix: CHANGE: three cases instead of two (real / sim / replay).
-        // REASON: before, anything that wasn't the real robot went into log REPLAY and asked for a log file, so a
-        // normal simulation could not run. Now replay only happens when Constants.ROBOT_TYPE == REPLAY.
         if (isReal()) {
-            //fix: PREVIOUS VERSION (before the fix):
-            //    Logger.addDataReceiver(new WPILOGWriter()); 
-            //    Logger.addDataReceiver(new NT4Publisher()); 
             Logger.addDataReceiver(new WPILOGWriter());
             Logger.addDataReceiver(new NT4Publisher());
-        }
-        else if (frc.robot.Constants.ROBOT_TYPE != frc.robot.Constants.RobotType.REPLAY) {
+        } else if (Constants.ROBOT_TYPE != Constants.RobotType.REPLAY) {
             Logger.addDataReceiver(new NT4Publisher()); // plain simulation: publish to NetworkTables for AdvantageScope
-        }
-        else {
-            setUseTiming(false); 
-            String logPath = LogFileUtil.findReplayLog(); 
-            Logger.setReplaySource(new WPILOGReader(logPath)); 
+        } else {
+            setUseTiming(false);
+            String logPath = LogFileUtil.findReplayLog();
+            Logger.setReplaySource(new WPILOGReader(logPath));
             Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
         }
 
@@ -70,7 +67,8 @@ public class Robot extends LoggedRobot {
         new RobotContainer();
 
         PathPlannerLogging.setLogTargetPoseCallback(pose -> Logger.recordOutput("Pathplanner/Current Path Target", pose));
-        PathPlannerLogging.setLogActivePathCallback(path -> Logger.recordOutput("Pathplanner/Current Path", path.toArray(new Pose2d[0])));
+        PathPlannerLogging.setLogActivePathCallback(
+                path -> Logger.recordOutput("Pathplanner/Current Path", path.toArray(new Pose2d[0])));
 
         SmartDashboard.putData("Field", field);
         SmartDashboard.putData("Command Scheduler", CommandScheduler.getInstance());
@@ -78,29 +76,47 @@ public class Robot extends LoggedRobot {
         Elastic.selectTab(1);
     }
 
-
+    /** Reads the alliance from the Driver Station into {@link #isRedAlliance} (blue if unknown). */
     private static void updateAlliance() {
         isRedAlliance = DriverStation.getAlliance().isPresent()
                 && DriverStation.getAlliance().get() == DriverStation.Alliance.Red;
     }
 
+    /**
+     * Removes an object (e.g. a path preview) from the field widget.
+     *
+     * @param name the object name
+     */
     public static void clearObjectPoseField(String name) {
         field.getObject(name).setPoses();
     }
 
+    /**
+     * Draws a path on the field widget.
+     *
+     * @param name  the object name
+     * @param poses the path poses
+     */
     public static void setTrajectoryField(String name, List<Pose2d> poses) {
         field.getObject(name).setPoses(poses);
     }
 
+    /**
+     * Moves the robot on the field widget.
+     *
+     * @param pose the robot pose
+     */
     public static void setRobotPoseOnField(Pose2d pose) {
         field.setRobotPose(pose);
     }
 
+    /** Serves the deploy folder on port 5800 (Elastic downloads its layout from there). */
     @Override
-    public void robotInit(){
+    public void robotInit() {
         WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
     }
 
+    /** Runs the command scheduler and updates the dashboard. */
     @Override
     public void robotPeriodic() {
         CommandScheduler.getInstance().run();
@@ -109,11 +125,13 @@ public class Robot extends LoggedRobot {
         DashboardPublisher.update();
     }
 
+    /** Keeps the alliance up to date. */
     @Override
     public void disabledPeriodic() {
         updateAlliance();
     }
 
+    /** Selects the auto tab and starts the chosen auto. */
     @Override
     public void autonomousInit() {
         Elastic.selectTab(1);
@@ -125,33 +143,25 @@ public class Robot extends LoggedRobot {
         }
     }
 
+    /** Switches the dashboard back to the teleop tab. */
     @Override
-    public void autonomousExit(){
+    public void autonomousExit() {
         Elastic.selectTab(0);
     }
 
+    /** Clears the auto path preview and cancels the auto. */
     @Override
     public void teleopInit() {
-        updateAlliance(); 
-        Robot.clearObjectPoseField("AutoPath");
+        updateAlliance();
+        clearObjectPoseField("AutoPath");
         if (autonomousCommand != null) {
             autonomousCommand.cancel();
         }
     }
 
-    // Test mode = tuning from AdvantageScope. See RobotContainer.getTuningCommand().
+    /** Cancels every running command. */
     @Override
     public void testInit() {
         CommandScheduler.getInstance().cancelAll();
-       // tuningCommand = RobotContainer.getTuningCommand();
-        CommandScheduler.getInstance().schedule(tuningCommand);
     }
-
-    @Override
-    public void testExit() {
-        if (tuningCommand != null) {
-            tuningCommand.cancel();
-        }
-    }
-
 }

@@ -6,30 +6,33 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import frc.util.PIDFGains;
 
+/**
+ * Per-module swerve constants (one enum value per module, in the same order as {@link SwerveModule.ModuleName}),
+ * plus the constants shared by all modules.
+ */
 public enum DevBotConstants {
     FRONT_LEFT(4, 5, 6,
             false, false, -0.359619,
-            new PIDFGains(50, 0, 0), //Drive motor PID
-            new PIDFGains(25, 20, 0, 0, 0.001, 0.05), //Steer motor PID
+            new PIDFGains(50, 0, 0),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.12069, 2.4564, 0.50368, 0.40371, 1.7422, 0.25834),
-            
+
     FRONT_RIGHT(1, 2, 3,
             false, false, 0.081299,
-            new PIDFGains(50, 0, 0), //Drive motor PID
-            new PIDFGains(25, 20, 0, 0,  0.001, 0.05), //Steer motor PID
+            new PIDFGains(50, 0, 0),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.045019, 2.4174, 0.76547, 0.3149, 1.7429, 0.10638),
-   
+
     BACK_LEFT(7, 8, 9,
-    false, false, 0.003174,
-            new PIDFGains(50, 0, 0), //Drive motor PID
-            new PIDFGains(25, 20, 0, 0, 0.001, 0.05), //Steer motor PID
+            false, false, 0.003174,
+            new PIDFGains(50, 0, 0),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.061361, 2.5147, 0.54424, 0.35616, 1.6894, 0.1793),
 
-
     BACK_RIGHT(10, 11, 12,
-    false, false, -0.08252,
-            new PIDFGains(50, 0, 0), //Drive motor PID
-            new PIDFGains(25, 20, 0, 0, 0.001, 0.05), //Steer motor PID
+            false, false, -0.08252,
+            new PIDFGains(50, 0, 0),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.16489, 2.4765, 0.35734, 0.37585, 1.7989, 0.12709);
 
     public static final double DRIVE_GEAR_RATIO = 6.75;
@@ -37,121 +40,83 @@ public enum DevBotConstants {
     public static final double WHEEL_RADIUS_METERS = 0.0508;
     public static final double WHEEL_CIRCUMFERENCE_METERS = 2 * Math.PI * WHEEL_RADIUS_METERS;
     public static final double MAX_WHEEL_LINEAR_VELOCITY = 4.7;
-    public static final int DRIVE_MOTOR_CURRENT_LIMIT = 60;//112
-    public static final int DRIVE_MOTOR_CURRENT_THRESHOLD = 40;//70-s
+    /** TalonFX stator current limit (amps). */
+    public static final int DRIVE_MOTOR_CURRENT_LIMIT = 60;
+    /** TalonFX supply current limit (amps). */
+    public static final int DRIVE_MOTOR_CURRENT_THRESHOLD = 40;
 
-    //acceleration and jerk constraints for the drive motor
+    /** Acceleration and jerk limits for the drive motor (set on the motor, but driving uses plain Velocity). */
     public static final TrapezoidProfile.Constraints DRIVE_CONSTRAINTS = new TrapezoidProfile.Constraints(18, 100);
 
-    //velocity and acceleration constraints for the steer motor
+    /** Velocity and acceleration limits for the steer motor (set on the motor, but steering uses plain Position). */
     public static final TrapezoidProfile.Constraints STEER_CONSTRAINTS = new TrapezoidProfile.Constraints(20, 25);
 
     public static final ModuleConfig MODULE_CONFIG = new ModuleConfig(
-        WHEEL_RADIUS_METERS,
-        MAX_WHEEL_LINEAR_VELOCITY,
-        0.9,
-        DCMotor.getFalcon500(2),
-        DRIVE_GEAR_RATIO,
-        DRIVE_MOTOR_CURRENT_LIMIT,
-        1);
+            WHEEL_RADIUS_METERS,
+            MAX_WHEEL_LINEAR_VELOCITY,
+            0.9,
+            DCMotor.getFalcon500(2),
+            DRIVE_GEAR_RATIO,
+            DRIVE_MOTOR_CURRENT_LIMIT,
+            1);
 
-    /**
-     * the motor id for the drive motor
-     */
-    public final int DRIVE_MOTOR_ID;
+    public final int driveMotorId;
+    public final int steerMotorId;
+    /** CAN id of the module's CANcoder. */
+    public final int absoluteEncoderId;
 
-    /**
-     * the motor id for the steer motor
-     */
-    public final int STEER_MOTOR_ID;
+    /** true = counter-clockwise positive. */
+    public final boolean isDriveInverted;
 
-    /**
-     * the motor id for the absolute encoder
-     */
-    public final int ABSOLUTE_ENCODER_ID;
+    /** true = counter-clockwise positive. */
+    public final boolean isSteerInverted;
 
-    /**
-     * if the drive motor is inverted (meaning positive is counter-clockwise)
-     */
-    public final boolean DRIVE_INVERTED;
+    /** The CANcoder reading (rotations) when the module points forward. */
+    public final double absoluteZeroOffset;
 
-    /**
-     * if the steer motor is inverted (meaning positive is counter-clockwise)
-     */
-    public final boolean STEER_INVERTED;
+    /** Drive velocity PID (volts per meter per second). */
+    public final PIDFGains driveMotorPid;
 
-    /**
-     * the offset between the zero of the magnet of the encoder and the zero of the module (in rotations)
-     */
-    public final double ABSOLUTE_ZERO_OFFSET;
+    /** Steer position PID (volts per rotation). */
+    public final PIDFGains steerMotorPid;
 
-    /**
-     * the PIDF gains for the drive motor
-     */
-    public final PIDFGains DRIVE_MOTOR_PID;
+    /** Drive static friction (volts). Used as the drive motor deadband on the real robot. */
+    public final double driveKs;
 
-    /**
-     * the PIDF gains for the steer motor
-     */
-    public final PIDFGains STEER_MOTOR_PID;
+    /** Drive velocity feedforward (volts per meter per second). */
+    public final double driveKv;
 
-    /**
-     * the kS for the drive motor
-     * the voltage needed to overcome static friction
-     * units are volts
-     */
-    public final double DRIVE_KS;
+    /** Drive acceleration feedforward (volts per meter per second squared). */
+    public final double driveKa;
 
-    /**
-     * the kV for the drive motor
-     * units are volts per radian per second (V/rad/s)
-     */
-    public final double DRIVE_KV;
+    /** Steer static friction (volts). Used as the steer motor deadband on the real robot. */
+    public final double steerKs;
 
-    /**
-     * the kA for the drive motor
-     * units are volts per radian per second squared (V/rad/s^2)
-     */
-    public final double DRIVE_KA;
+    /** Steer velocity gain (volts per rotation per second). Only used by the simulation. */
+    public final double steerKv;
 
-    /**
-     * the kS for the steer motor
-     * the voltage needed to overcome static friction
-     * units are volts
-     */
-    public final double STEER_KS;
+    /** Steer acceleration gain (volts per rotation per second squared). Only used by the simulation. */
+    public final double steerKa;
 
-    /**
-     * the kV for the steer motor
-     * units are volts per radian per second (V/rad/s)
-     */
-    public final double STEER_KV;
+    DevBotConstants(int driveMotorId, int steerMotorId, int absoluteEncoderId, boolean isDriveInverted,
+                    boolean isSteerInverted, double absoluteZeroOffset, PIDFGains driveMotorPid, PIDFGains steerMotorPid,
+                    double driveKs, double driveKv, double driveKa, double steerKs, double steerKv, double steerKa) {
+        this.driveMotorId = driveMotorId;
+        this.steerMotorId = steerMotorId;
+        this.absoluteEncoderId = absoluteEncoderId;
 
-    /**
-     * the kA for the steer motor
-     * units are volts per radian per second squared (V/rad/s^2)
-     */
-    public final double STEER_KA;
+        this.isDriveInverted = isDriveInverted;
+        this.isSteerInverted = isSteerInverted;
+        this.absoluteZeroOffset = absoluteZeroOffset;
+        this.driveMotorPid = driveMotorPid;
+        this.steerMotorPid = steerMotorPid;
 
-    DevBotConstants(int DRIVE_MOTOR_ID, int STEER_MOTOR_ID, int ABSOLUTE_ENCODER_ID, boolean driveInverted,
-                     boolean steerInverted, double absZeroOffset, PIDFGains driveMotorPID, PIDFGains steerMotorPID,
-                     double DRIVE_KS, double DRIVE_KV, double DRIVE_KA, double STEER_KS, double STEER_KV, double STEER_KA) {
-        this.DRIVE_INVERTED = driveInverted;
-        this.STEER_INVERTED = steerInverted;
-        this.ABSOLUTE_ZERO_OFFSET = absZeroOffset;
-        this.DRIVE_MOTOR_PID = driveMotorPID;
-        this.STEER_MOTOR_PID = steerMotorPID;
+        this.driveKs = driveKs;
+        this.driveKv = driveKv;
+        this.driveKa = driveKa;
 
-        this.DRIVE_MOTOR_ID = DRIVE_MOTOR_ID;
-        this.STEER_MOTOR_ID = STEER_MOTOR_ID;
-        this.ABSOLUTE_ENCODER_ID = ABSOLUTE_ENCODER_ID;
-
-        this.DRIVE_KS = DRIVE_KS;
-        this.DRIVE_KV = DRIVE_KV;
-        this.DRIVE_KA = DRIVE_KA;
-
-        this.STEER_KS = STEER_KS;
-        this.STEER_KV = STEER_KV;
-        this.STEER_KA = STEER_KA;
+        this.steerKs = steerKs;
+        this.steerKv = steerKv;
+        this.steerKa = steerKa;
     }
 }

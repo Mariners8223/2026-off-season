@@ -7,29 +7,17 @@ import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularAcceleration;
 import edu.wpi.first.units.measure.AngularVelocity;
 
+/** {@link MarinersMeasurements} read from CTRE status signals. All signals are refreshed together on every update. */
 public class MarinersMeasurementsCTRE extends MarinersMeasurements {
-    BaseStatusSignal[] signals;
+    private final BaseStatusSignal[] signals;
 
-    public MarinersMeasurementsCTRE(StatusSignal<Angle> positionSignal, double gearRatio) {
-        super(
-                positionSignal::getValueAsDouble,
-                gearRatio
-        );
-
-        signals = new BaseStatusSignal[]{positionSignal};
-    }
-
-    public MarinersMeasurementsCTRE(StatusSignal<Angle> positionSignal, double gearRatio, double refreshHz) {
-        super(
-                positionSignal::getValueAsDouble,
-                gearRatio
-        );
-
-        positionSignal.setUpdateFrequency(refreshHz);
-
-        signals = new BaseStatusSignal[]{positionSignal};
-    }
-
+    /**
+     * Creates measurements from position and velocity signals; acceleration is calculated from the velocity.
+     *
+     * @param positionSignal the position signal (rotations)
+     * @param velocitySignal the velocity signal (rotations per second)
+     * @param gearRatio      the value every raw measurement is divided by
+     */
     public MarinersMeasurementsCTRE(StatusSignal<Angle> positionSignal, StatusSignal<AngularVelocity> velocitySignal,
                                     double gearRatio) {
         super(
@@ -41,20 +29,14 @@ public class MarinersMeasurementsCTRE extends MarinersMeasurements {
         signals = new BaseStatusSignal[]{positionSignal, velocitySignal};
     }
 
-    public MarinersMeasurementsCTRE(StatusSignal<Angle> positionSignal, StatusSignal<AngularVelocity> velocitySignal,
-                                    double gearRatio, double refreshHz) {
-        super(
-                positionSignal::getValueAsDouble,
-                velocitySignal::getValueAsDouble,
-                gearRatio
-        );
-
-        positionSignal.setUpdateFrequency(refreshHz);
-        velocitySignal.setUpdateFrequency(refreshHz);
-
-        signals = new BaseStatusSignal[]{positionSignal, velocitySignal};
-    }
-
+    /**
+     * Creates measurements from position, velocity and acceleration signals.
+     *
+     * @param positionSignal     the position signal (rotations)
+     * @param velocitySignal     the velocity signal (rotations per second)
+     * @param accelerationSignal the acceleration signal (rotations per second squared)
+     * @param gearRatio          the value every raw measurement is divided by
+     */
     public MarinersMeasurementsCTRE(StatusSignal<Angle> positionSignal, StatusSignal<AngularVelocity> velocitySignal,
                                     StatusSignal<AngularAcceleration> accelerationSignal, double gearRatio) {
         super(
@@ -67,23 +49,11 @@ public class MarinersMeasurementsCTRE extends MarinersMeasurements {
         signals = new BaseStatusSignal[]{positionSignal, velocitySignal, accelerationSignal};
     }
 
-    public MarinersMeasurementsCTRE(StatusSignal<Angle> positionSignal, StatusSignal<AngularVelocity> velocitySignal,
-                                    StatusSignal<AngularAcceleration> accelerationSignal, double gearRatio, double refreshHz) {
-        super(
-                positionSignal::getValueAsDouble,
-                velocitySignal::getValueAsDouble,
-                accelerationSignal::getValueAsDouble,
-                gearRatio
-        );
-
-        positionSignal.setUpdateFrequency(refreshHz);
-        velocitySignal.setUpdateFrequency(refreshHz);
-        accelerationSignal.setUpdateFrequency(refreshHz);
-
-        signals = new BaseStatusSignal[]{positionSignal, velocitySignal, accelerationSignal};
-    }
-
-
+    /**
+     * Refreshes the CTRE signals, then reads them (see {@link MarinersMeasurements#update(double)}).
+     *
+     * @param dt seconds since the previous update
+     */
     @Override
     public void update(double dt) {
         BaseStatusSignal.refreshAll(signals);

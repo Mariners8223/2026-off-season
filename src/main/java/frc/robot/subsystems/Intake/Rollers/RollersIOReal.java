@@ -1,62 +1,49 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
-
 package frc.robot.subsystems.Intake.Rollers;
 
+import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
 import frc.util.MarinersController.MarinersTalonFX;
 
-import static edu.wpi.first.units.Units.Second;
-
-import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
-
+/** The two roller TalonFX motors. Both coast when stopped. */
 public class RollersIOReal implements RollersIO {
-    private final MarinersTalonFX FirstMotor;
-    private final MarinersTalonFX SecondMotor;
+    private final MarinersTalonFX firstMotor;
+    private final MarinersTalonFX secondMotor;
 
-    public RollersIOReal(){
-        FirstMotor = new MarinersTalonFX("Intake/First Rollers Motor", RollerConstants.CONTROLLER_LOCATION,
-                                    RollerConstants.MOTOR_ID);
+    /** Creates and configures both motors. */
+    public RollersIOReal() {
+        firstMotor = new MarinersTalonFX("Intake/First Rollers Motor", RollerConstants.CONTROLLER_LOCATION,
+                RollerConstants.FIRST_MOTOR_ID);
 
-        FirstMotor.setCurrentLimits(RollerConstants.CURRENT_LIMIT, RollerConstants.CURRENT_THRESHOLD);
-        FirstMotor.setMotorInverted(RollerConstants.IS_INVERTED);
-        FirstMotor.setProfile(new Constraints(RollerConstants.maxVelocity, RollerConstants.acceleration));
-        FirstMotor.getMeasurements().setGearRatio(RollerConstants.GEAR_RATIO);
-        FirstMotor.setMotorIdleMode(false);
+        firstMotor.setCurrentLimits(RollerConstants.CURRENT_LIMIT, RollerConstants.CURRENT_THRESHOLD);
+        firstMotor.setMotorInverted(RollerConstants.IS_FIRST_INVERTED);
+        firstMotor.setProfile(new Constraints(RollerConstants.MAX_VELOCITY, RollerConstants.MAX_ACCELERATION));
+        firstMotor.getMeasurements().setGearRatio(RollerConstants.GEAR_RATIO);
+        firstMotor.setMotorIdleMode(false);
 
-        SecondMotor = new MarinersTalonFX("Intake/Secend Rollers Motor", RollerConstants.CONTROLLER_LOCATION,
-                                    RollerConstants.SEC_MOTOR_ID);
+        secondMotor = new MarinersTalonFX("Intake/Secend Rollers Motor", RollerConstants.CONTROLLER_LOCATION,
+                RollerConstants.SECOND_MOTOR_ID);
 
-        SecondMotor.setCurrentLimits(RollerConstants.CURRENT_LIMIT, RollerConstants.CURRENT_THRESHOLD);
-        SecondMotor.setMotorInverted(RollerConstants.IS_SEC_INVERTED);
-        SecondMotor.setProfile(new Constraints(RollerConstants.maxVelocity, RollerConstants.acceleration));
-        SecondMotor.getMeasurements().setGearRatio(RollerConstants.GEAR_RATIO);
-        SecondMotor.setMotorIdleMode(false);
+        secondMotor.setCurrentLimits(RollerConstants.CURRENT_LIMIT, RollerConstants.CURRENT_THRESHOLD);
+        secondMotor.setMotorInverted(RollerConstants.IS_SECOND_INVERTED);
+        secondMotor.setProfile(new Constraints(RollerConstants.MAX_VELOCITY, RollerConstants.MAX_ACCELERATION));
+        secondMotor.getMeasurements().setGearRatio(RollerConstants.GEAR_RATIO);
+        secondMotor.setMotorIdleMode(false);
 
         // Faster current updates (default is 10 Hz) so stalls are seen quickly.
-        FirstMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
-        SecondMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
+        firstMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
+        secondMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
     }
 
-        @Override
-        public void update(RollersInputs inputs) {
-            inputs.firstCurrentAmps = Math.abs(FirstMotor.getMotor().getStatorCurrent().getValueAsDouble());
-            inputs.secondCurrentAmps = Math.abs(SecondMotor.getMotor().getStatorCurrent().getValueAsDouble());
-            inputs.firstVelocityRps = FirstMotor.getVelocity();
-            inputs.secondVelocityRps = SecondMotor.getVelocity();
-        }
-
-
-        public void setDutyCycle(double dutyCycle){
-            FirstMotor.setDutyCycle(dutyCycle);
-            SecondMotor.setDutyCycle(dutyCycle);
-        }
-
-        public void setFirstDutyCycle(double dutyCycle){
-            FirstMotor.setDutyCycle(dutyCycle);
-        }
-
-        public void setSecondDutyCycle(double dutyCycle){
-            SecondMotor.setDutyCycle(dutyCycle);
-        }
+    @Override
+    public void update(RollersInputs inputs) {
+        inputs.firstCurrentAmps = Math.abs(firstMotor.getMotor().getStatorCurrent().getValueAsDouble());
+        inputs.secondCurrentAmps = Math.abs(secondMotor.getMotor().getStatorCurrent().getValueAsDouble());
+        inputs.firstVelocityRps = firstMotor.getVelocity();
+        inputs.secondVelocityRps = secondMotor.getVelocity();
     }
+
+    @Override
+    public void setDutyCycle(double dutyCycle) {
+        firstMotor.setDutyCycle(dutyCycle);
+        secondMotor.setDutyCycle(dutyCycle);
+    }
+}

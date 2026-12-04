@@ -1,8 +1,6 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
-
 package frc.robot.commands.Drive;
+
+import java.util.function.Supplier;
 
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -15,17 +13,28 @@ import frc.robot.subsystems.DriveTrain.DriveBase;
 import frc.robot.subsystems.DriveTrain.DriveBaseConstants;
 import frc.robot.subsystems.DriveTrain.SwerveModules.DevBotConstants;
 
-import java.util.function.Supplier;
-
-/* You should consider using the more terse Command factories API instead https://docs.wpilib.org/en/stable/docs/software/commandbased/organizing-command-based.html#defining-commands */
+/**
+ * Field-relative driving with the left stick while a PID turns the robot to a target heading. Holding R2 slows down
+ * (down to 10% speed). While {@link RobotContainer#xLockWhileShooting} is true and the left stick is centered, the
+ * wheels lock in an X. Stops the robot when it ends.
+ */
 public class AimDriving extends Command {
+    private static final double MAX_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
+
     private final DriveBase driveBase;
     private final CommandPS5Controller controller;
-    private static double MAX_FREE_WHEEL_SPEED;
 
-    Supplier<Double> angleSupplier;
-    PIDController thetaController = DriveBaseConstants.PathPlanner.THETA_PID.createPIDController();
+    /** The heading to face (field, radians), read every loop. */
+    private final Supplier<Double> angleSupplier;
+    private final PIDController thetaController = DriveBaseConstants.PathPlanner.THETA_PID.createPIDController();
 
+    /**
+     * Creates the command.
+     *
+     * @param driveBase     the drivetrain
+     * @param controller    the driver controller
+     * @param angleSupplier the heading to face (field, radians)
+     */
     public AimDriving(DriveBase driveBase, CommandPS5Controller controller, Supplier<Double> angleSupplier) {
         this.driveBase = driveBase;
         this.controller = controller;
@@ -34,59 +43,66 @@ public class AimDriving extends Command {
         setName("AimDriving");
 
         thetaController.enableContinuousInput(-Math.PI, Math.PI);
-
-        MAX_FREE_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
     }
 
+    /** Stops the robot and resets the turn PID. */
     @Override
     public void initialize() {
         driveBase.drive(new ChassisSpeeds());
         thetaController.reset();
     }
 
-    public static double deadBand(double value) {
+    /**
+     * Ignores small stick values (stick drift).
+     *
+     * @param value the stick value
+     * @return 0 if |value| is 0.1 or less, otherwise the value
+     */
+    private static double deadBand(double value) {
         return Math.abs(value) > 0.1 ? value : 0;
     }
 
+    /** Drives with the left stick (R2 slows it down to 10%) while the turn PID faces the supplied angle. While feeding a shot with the stick still, holds the wheels in an X instead. */
     @Override
     public void execute() {
         thetaController.setSetpoint(angleSupplier.get());
 
-        double R2Axis  = 1 - controller.getR2Axis();
+        // 1 with R2 released, down to 0.1 with R2 fully pressed.
+        double speedMultiplier = 1 - controller.getR2Axis();
 
-        if(R2Axis <= 0.1) R2Axis = 0.1;
+        if (speedMultiplier <= 0.1) speedMultiplier = 0.1;
 
-        //sets the value of the 3 vectors we need (accounting for drift)
-        double leftX = -deadBand(controller.getLeftY());
-        double leftY = -deadBand(controller.getLeftX());
+        double xSpeed = -deadBand(controller.getLeftY());
+        double ySpeed = -deadBand(controller.getLeftX());
 
         // While feeding a shot (already aimed), hold the wheels in an X so the robot can't be pushed.
         // Moving the left stick still drives normally.
-        if (RobotContainer.xLockWhileShooting && leftX == 0 && leftY == 0) {
+        if (RobotContainer.xLockWhileShooting && xSpeed == 0 && ySpeed == 0) {
             driveBase.setStatesX();
             return;
         }
 
-        leftX *= R2Axis * MAX_FREE_WHEEL_SPEED;
-        leftY *= R2Axis * MAX_FREE_WHEEL_SPEED;
+        xSpeed *= speedMultiplier * MAX_WHEEL_SPEED;
+        ySpeed *= speedMultiplier * MAX_WHEEL_SPEED;
 
-        ChassisSpeeds fieldRelativeSpeeds = new ChassisSpeeds(leftX, leftY, thetaController.calculate(driveBase.getPose().getRotation().getRadians()));
+        ChassisSpeeds fieldRelativeSpeeds = new ChassisSpeeds(xSpeed, ySpeed,
+                thetaController.calculate(driveBase.getPose().getRotation().getRadians()));
 
-        //fix: CHANGE: getRotation2d() -> getHeading().
-        // REASON: DriveBase.reset() no longer resets the gyro, so the raw gyro is no longer the field heading. getHeading() is.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    Rotation2d gyroAngle = driveBase.getRotation2d();
-        Rotation2d gyroAngle = driveBase.getHeading();
-        if(Robot.isRedAlliance) gyroAngle = gyroAngle.plus(Rotation2d.fromDegrees(180));
+        Rotation2d fieldHeading = driveBase.getHeading();
+        if (Robot.isRedAlliance) fieldHeading = fieldHeading.plus(Rotation2d.fromDegrees(180));
 
-        ChassisSpeeds robotRelativeSpeeds = ChassisSpeeds.fromFieldRelativeSpeeds(fieldRelativeSpeeds, gyroAngle);
+        ChassisSpeeds robotRelativeSpeeds = ChassisSpeeds.fromFieldRelativeSpeeds(fieldRelativeSpeeds, fieldHeading);
 
-        //drives the robot with the values
         driveBase.drive(robotRelativeSpeeds);
     }
 
+    /**
+     * Stops the robot.
+     *
+     * @param interrupted unused
+     */
     @Override
-    public void end(boolean interrupted){
+    public void end(boolean interrupted) {
         driveBase.drive(new ChassisSpeeds());
     }
 }

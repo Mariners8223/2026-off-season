@@ -1,127 +1,100 @@
 package frc.util.MarinersController;
 
+import java.util.Objects;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
+
+import org.littletonrobotics.junction.AutoLog;
+import org.littletonrobotics.junction.Logger;
+
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotState;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.util.PIDFGains;
-import org.littletonrobotics.junction.AutoLog;
-import org.littletonrobotics.junction.Logger;
-
-import java.util.Objects;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Function;
 
 /**
- * A class to control a motor controller
- * this holds the pid controller, feed forward, and profile of the controller
- * this class is used to interface with the motor controller
- * you can run a pid controller on the roborio or the motor controller
- * you can also add a motion profile to the controller
- * also you can add a feed forward to the controller that is based on the measurement (or static)
- * this class is abstract and is meant to be extended for specific motor controllers
- *
- * @see MarinersMeasurements
- * @see PIDController
- * @see TrapezoidProfile
+ * Base class for every motor on the robot (TalonFX, Spark Max / Flex and simulated motors).
+ * <p>
+ * Each motor runs {@link #runController()} on its own Notifier thread (started by {@link ControllerMaster}), and
+ * {@link #update()} logs it once per robot loop under "Motors/&lt;name&gt;".
+ * <p>
+ * Closed-loop control can run in two places ({@link ControllerLocation}):
+ * <ul>
+ * <li>RIO: the PID, feedforward and static-friction voltage are calculated here and sent to the motor as volts.</li>
+ * <li>MOTOR: the setpoint (times the gear ratio) and the feedforward are sent to the motor controller's own PID.</li>
+ * </ul>
+ * Profiled modes always run the {@link TrapezoidProfile} here. Positions and velocities are in mechanism units:
+ * the motor reading divided by the gear ratio in {@link MarinersMeasurements}.
  */
 public abstract class MarinersController {
 
-    /**
-     * available control modes for the controller
-     */
+    /** What the controller does with the motor. */
     public enum ControlMode {
-        /**
-         * the controller is stopped (that means no output is sent to the motor) (depends on the idle mode of the motor)
-         */
+        /** No output (the motor brakes or coasts, depending on its idle mode). */
         Stopped,
 
-        /**
-         * the motor will follow every output another motor does
-         */
+        /** Copies another motor's output (see {@link #setMotorAsFollower}). Ignores every reference. */
         Follower,
 
-        /**
-         * the controller is running in duty cycle control mode
-         * the output is between -1 and 1 (where -1 is full reverse and 1 is full forward)
-         */
+        /** Open loop, -1 (full reverse) to 1 (full forward). */
         DutyCycle,
 
-        /**
-         * the controller is running in voltage control mode
-         * the output is in volts
-         * the max and min is dependent on the battery voltage
-         */
+        /** Open loop, in volts (limited by the max / min output). */
         Voltage,
 
-        /**
-         * the controller is running in position control mode
-         * the output is in position units (default is rotation)
-         */
+        /** PID to a position (mechanism units, default rotations). */
         Position,
 
-        /**
-         * the controller is running in velocity control mode
-         * the output is in velocity units (default is rotation per second)
-         */
+        /** PID to a velocity (mechanism units per second, default rotations per second). */
         Velocity,
 
-        /**
-         * the controller is running in profiled position control mode
-         * that means there is a motion profile set for the controller
-         * the output is in position units (default is rotation)
-         */
+        /** PID to a position that follows a motion profile toward the goal. */
         ProfiledPosition,
 
-        /**
-         * the controller is running in profiled velocity control mode
-         * that means there is a motion profile set for the controller
-         * the output is in velocity units (default is rotation per second)
-         */
+        /** PID to a velocity that follows a motion profile toward the goal. */
         ProfiledVelocity;
 
+        /**
+         * Checks whether this mode is closed loop.
+         *
+         * @return true for Position, Velocity and the profiled modes (they need PID gains)
+         */
         public boolean needPID() {
             return this != DutyCycle && this != Voltage && this != Stopped && this != Follower;
         }
 
+        /**
+         * Checks whether this mode follows a motion profile.
+         *
+         * @return true for ProfiledPosition and ProfiledVelocity (they need a profile)
+         */
         public boolean needMotionProfile() {
             return this == ProfiledPosition || this == ProfiledVelocity;
         }
 
+        /**
+         * Checks whether this mode controls position.
+         *
+         * @return true for Position and ProfiledPosition
+         */
         public boolean isPositionControl() {
             return this == Position || this == ProfiledPosition;
         }
-
-        public boolean isVelocityControl() {
-            return this == Velocity || this == ProfiledVelocity;
-        }
     }
 
-    /**
-     * the location of the controller where it is running
-     * this effects the speed of the thread of the motor
-     * and also can effect the amount of can bus traffic
-     */
+    /** Where the closed-loop control is calculated (see the class comment). */
     public enum ControllerLocation {
-        /**
-         * the controller is running on the roborio
-         * that means the pid is calculated on the roborio and the output is sent to the motor controller
-         * (more can bus traffic)
-         */
+        /** On the roboRIO: the output is sent to the motor as a voltage (more CAN traffic). */
         RIO,
 
-        /**
-         * the controller is running on the motor controller
-         * that means the pid is calculated on the motor controller, and the output is sent to the motor,
-         * but also there is a motion profile on the roborio that can be used
-         * (less can bus traffic)
-         */
+        /** On the motor controller: only the setpoint and feedforward are sent (less CAN traffic). */
         MOTOR
     }
 
+    /** Everything logged for each motor (under "Motors/&lt;name&gt;"). */
     @AutoLog
     public static class BaseControllerInputs {
         public double position = 0;
@@ -141,6 +114,7 @@ public abstract class MarinersController {
         public String currentFaults = "";
     }
 
+    /** The motor-specific readings, filled by each subclass in {@link #updateInputs(MotorInputs)}. */
     protected static class MotorInputs {
         protected double temperature = 0;
         protected double currentDraw = 0;
@@ -152,6 +126,11 @@ public abstract class MarinersController {
         protected double dutyCycle = 0;
         protected String currentFaults = "";
 
+        /**
+         * Copies these readings into the logged inputs.
+         *
+         * @param inputs the logged inputs to fill
+         */
         protected void fillInputs(BaseControllerInputsAutoLogged inputs) {
             inputs.temperature = temperature;
             inputs.currentDraw = currentDraw;
@@ -165,146 +144,78 @@ public abstract class MarinersController {
         }
     }
 
-    /**
-     * The measurements of the system (position, velocity, acceleration)
-     */
+    /** Position, velocity and acceleration of the mechanism (after the gear ratio). */
     protected MarinersMeasurements measurements = new MarinersMeasurements(() -> 0.0, 1);
 
-    /**
-     * The frequency that the controller runs at
-     */
-    public final double RUN_HZ;
+    /** How many times per second {@link #runController()} runs (set by {@link ControllerMaster}). */
+    public final double runHz;
 
-    /**
-     * The PID controller used for the controller
-     */
+    /** Motor name, used in log keys ("Motors/&lt;name&gt;") and error messages. */
+    public final String name;
+
+    /** Where the closed-loop control is calculated. */
+    protected final ControllerLocation location;
+
+    /** The PID used for closed-loop control on the RIO (null until {@link #setPIDF} is called). */
     private PIDController pidController;
 
-    /**
-     * The feed forward function used for the controller
-     */
+    /** Feedforward per setpoint unit, as a function of the measurement (multiplied by the setpoint). */
     protected Function<Double, Double> feedForward;
 
-    /**
-     * The profile used for the controller
-     */
+    /** The motion profile for the profiled modes (null until {@link #setProfile} is called). */
     private TrapezoidProfile profile;
 
-    /**
-     * The maximum and minimum output of the controller in volts
-     */
+    /** Output limits in volts: [0] = max, [1] = min (negative). */
     private double[] maxMinOutput = {12, -12};
 
-    /**
-     * The lock for the setpoint of the controller
-     * this is used to prevent the setpoint from being changed while the controller is running
-     * (locks when setpoint, goal, or control mode is being changed or used)
-     */
+    /** Guards controlMode, setpoint and goal (written by robot code, read by the Notifier thread). */
     private final ReentrantLock setpointLock = new ReentrantLock();
 
-    /**
-     * The lock for the measurements of the controller
-     * this is used to prevent the measurements from being changed while the controller is running
-     * (locks when measurements are being updated or being used)
-     */
+    /** Guards the measurements (updated by the Notifier thread, read by robot code). */
     private final ReentrantLock measurementLock = new ReentrantLock();
 
-    /**
-     * The control mode of the controller
-     */
     protected ControlMode controlMode = ControlMode.Stopped;
 
-    /**
-     * The setpoint of the controller
-     */
+    /** The current setpoint. In profiled modes this is the next step of the profile, not the goal. */
     private TrapezoidProfile.State setpoint = new TrapezoidProfile.State();
 
-    /**
-     * The goal of the controller
-     */
+    /** The end state the profiled modes move toward. */
     private TrapezoidProfile.State goal = new TrapezoidProfile.State();
 
-    /**
-     * The inputs of the controller
-     */
     private final BaseControllerInputsAutoLogged inputs = new BaseControllerInputsAutoLogged();
-
-    /**
-     * The inputs of the motor controller (filled by the motor extending this class) (fills the inputs with the controller)
-     */
     private final MotorInputs motorInputs = new MotorInputs();
 
     /**
-     * the position wrapping min max
-     * if the controller is in position control mode and the position is outside of this range,
-     * the controller will wrap the position to be within this range
-     * the array should be the minimum value first then the maximum
-     * units are the units of the measurements
+     * Position wrapping range: [0] = min, [1] = max (null = no wrapping). In position modes the setpoint is moved
+     * to the closest equivalent position (used by the swerve steer).
      */
     private Double[] wrappingMinMax;
 
-    /**
-     * the soft limits of the controller,
-     * the first value is the minimum value and the second value is the maximum value
-     * units are the units of the measurements
-     */
+    /** Soft limits in mechanism units: [0] = min, [1] = max (null = no limits). */
     private Double[] softLimits;
 
-    /**
-     * The deadband of the motor in voltage
-     * if the motor output is less than this value, the motor will not put out any power
-     */
+    /** On the RIO, outputs at or below this value are sent as 0 (set as a duty cycle, compared to volts). */
     private double motorVoltageDeadBand = 0.0;
 
-    /**
-     * motor name
-     */
-    public final String name;
-
-    /**
-     * the location of the controller where it is running
-     */
-    protected final ControllerLocation location;
-
-    /**
-     * if the pid tuning is running
-     */
-    private boolean isRunningPIDTuning = false;
-
-    /**
-     * the current pid gains (used for pid tuning)
-     */
-    private PIDFGains currentGains;
-
-    /**
-     * the arbitrary feed forward used for using a feed forward that is set by the reference
-     */
+    /** Feedforward added to every output, given with the last reference (volts). */
     private double arbitraryFeedForward = 0;
 
-    /**
-     * the voltage needed to overcome static friction
-     */
-    private double motorKs = 0;
+    /** The voltage needed to overcome static friction (added in the direction of the error, on the RIO only). */
+    private double staticFrictionVolts = 0;
 
     /**
-     * runs the controller
+     * Runs one step of the controller: reads the measurements, applies soft limits, wrapping and the profile,
+     * then either sends the setpoint to the motor's own PID (MOTOR) or calculates the PID output and sends it as
+     * a voltage (RIO). Called periodically by the motor's Notifier.
      */
     public void runController() {
-        double dt = 1 / RUN_HZ;
+        double dt = 1 / runHz;
 
         try {
             measurementLock.lock();
             measurements.update(dt);
         } finally {
             measurementLock.unlock();
-        }
-
-        if (isRunningPIDTuning && location == ControllerLocation.MOTOR) {
-            PIDFGains newGains = PIDFGains.fromController(pidController);
-            if (!newGains.equals(currentGains)) {
-                setPIDFMotor(newGains);
-                currentGains = newGains;
-            }
         }
 
         double output;
@@ -319,19 +230,17 @@ public abstract class MarinersController {
                 return;
             }
 
-            if(!controlMode.isPositionControl() && softLimits != null){
-                if(measurements.getPosition() >= softLimits[1] && setpoint.position > 0){
+            if (!controlMode.isPositionControl() && softLimits != null) {
+                // Not a position mode: stop pushing further past a soft limit.
+                if (measurements.getPosition() >= softLimits[1] && setpoint.position > 0) {
+                    setpoint.position = 0;
+                } else if (measurements.getPosition() <= softLimits[0] && setpoint.position < 0) {
                     setpoint.position = 0;
                 }
-                else if(measurements.getPosition() <= softLimits[0] && setpoint.position < 0){
-                    setpoint.position = 0;
-
-                }
-            }
-            else{
+            } else {
                 setpoint.position = checkSoftLimitForPosition(setpoint.position);
 
-                if(controlMode == ControlMode.ProfiledPosition){
+                if (controlMode == ControlMode.ProfiledPosition) {
                     goal.position = checkSoftLimitForPosition(goal.position);
                 }
             }
@@ -347,7 +256,6 @@ public abstract class MarinersController {
                 default -> 0;
             };
 
-            //check if needed to wrap the position
             if (wrappingMinMax != null && controlMode.isPositionControl()) {
                 setpoint.position = calculatePositionWrapping(measurement, setpoint.position);
 
@@ -355,28 +263,24 @@ public abstract class MarinersController {
                     goal.position = calculatePositionWrapping(measurement, goal.position);
             }
 
-            //calculate the motion profile
-            if (controlMode.needMotionProfile()) setpoint = profile.calculate(1 / RUN_HZ, setpoint, goal);
+            if (controlMode.needMotionProfile()) setpoint = profile.calculate(1 / runHz, setpoint, goal);
 
-            //calculate the feed forward
             double feedForward = arbitraryFeedForward + this.feedForward.apply(measurement) * setpoint.position;
 
-            //if using a built-in controller, sends the output to the motor controller
             if (location == ControllerLocation.MOTOR) {
                 setOutput(setpoint.position * measurements.getGearRatio(), controlMode, feedForward);
                 return;
             }
 
-            // calculate the output of the pid controller
             output = pidController.calculate(measurement, setpoint.position);
 
-            // if the pid controller is at the setpoint, set the output to the feed forward
             if (pidController.atSetpoint()) {
                 output = feedForward;
             } else {
                 double staticForce = switch (controlMode) {
-                    case Position, ProfiledPosition -> Math.signum(setpoint.position - measurement) * motorKs;
-                    case Velocity, ProfiledVelocity -> Math.signum(setpoint.position) * motorKs;
+                    case Position, ProfiledPosition ->
+                            Math.signum(setpoint.position - measurement) * staticFrictionVolts;
+                    case Velocity, ProfiledVelocity -> Math.signum(setpoint.position) * staticFrictionVolts;
                     default -> 0;
                 };
 
@@ -390,29 +294,48 @@ public abstract class MarinersController {
             setpointLock.unlock();
         }
 
-        //sends the motor output to the motor
         setOutput(MathUtil.clamp(output, maxMinOutput[1], maxMinOutput[0]), ControlMode.Voltage, 0);
     }
 
+    /**
+     * Moves a position setpoint to the equivalent position closest to the measurement (inside the wrapping range).
+     *
+     * @param measurement the current position
+     * @param setpoint    the requested position
+     * @return the wrapped setpoint
+     */
     private double calculatePositionWrapping(double measurement, double setpoint) {
         double errorBound = (wrappingMinMax[1] - wrappingMinMax[0]) / 2.0;
 
         return MathUtil.inputModulus(setpoint - measurement, -errorBound, errorBound) + measurement;
     }
 
-    private double checkSoftLimitForPosition(double setPoint){
-        if(softLimits == null) return setPoint;
-        return MathUtil.clamp(setPoint, softLimits[0], softLimits[1]);
+    /**
+     * Clamps a position setpoint between the soft limits.
+     *
+     * @param setpoint the requested position
+     * @return the setpoint clamped to the soft limits (unchanged when there are none)
+     */
+    private double checkSoftLimitForPosition(double setpoint) {
+        if (softLimits == null) return setpoint;
+        return MathUtil.clamp(setpoint, softLimits[0], softLimits[1]);
     }
 
+    /**
+     * Sends an output to the motor hardware.
+     *
+     * @param output      the output, in the units of the control mode (motor units for MOTOR closed loop)
+     * @param controlMode how to interpret the output
+     * @param feedForward extra volts to add (closed loop on the motor only)
+     */
     protected abstract void setOutput(double output, ControlMode controlMode, double feedForward);
 
     /**
-     * updates the inputs of the controller
-     * this will be used for logging
+     * Logs the controller (setpoint, goal, mode, measurements and motor readings) under "Motors/&lt;name&gt;".
+     * Also stops the motor while the robot is disabled (followers keep following). Called every robot loop by
+     * {@link ControllerMaster}.
      */
     public void update() {
-        //locks and updates the setPoints of the controller (setPoint, goal and controlMode)
         try {
             setpointLock.lock();
 
@@ -430,7 +353,6 @@ public abstract class MarinersController {
             setpointLock.unlock();
         }
 
-        //locks and updates the measurements of the controller (position, velocity, acceleration)
         try {
             measurementLock.lock();
 
@@ -449,30 +371,16 @@ public abstract class MarinersController {
     }
 
     /**
-     * updates the inputs of the controller (only for motor specif logging)
+     * Reads the motor-specific values (current, voltage, temperature...) for logging.
      *
-     * @param inputs the inputs of the controller
+     * @param inputs the readings to fill
      */
     protected abstract void updateInputs(MotorInputs inputs);
 
     /**
-     * gets the current control mode of the controller
+     * Gets the mechanism position.
      *
-     * @return the current control mode of the controller
-     */
-    public ControlMode getControlMode() {
-        try {
-            setpointLock.lock();
-            return controlMode;
-        } finally {
-            setpointLock.unlock();
-        }
-    }
-
-    /**
-     * gets the current position of the motor after gear ratio (default is rotations)
-     *
-     * @return the current position of the motor after gear ratio
+     * @return the position after the gear ratio (default rotations), from the last controller step
      */
     public double getPosition() {
         try {
@@ -484,9 +392,9 @@ public abstract class MarinersController {
     }
 
     /**
-     * gets the current velocity of the motor after gear ratio (default is rotations per second)
+     * Gets the mechanism velocity.
      *
-     * @return the current velocity of the motor after gear ratio
+     * @return the velocity after the gear ratio (default rotations per second), from the last controller step
      */
     public double getVelocity() {
         try {
@@ -498,74 +406,12 @@ public abstract class MarinersController {
     }
 
     /**
-     * gets the current acceleration of the motor after gear ratio (default is rotations per second squared)
+     * Makes this motor copy another motor's output from now on. It then ignores every reference. Can only be
+     * undone by restarting the code.
      *
-     * @return the current acceleration of the motor after gear ratio
-     */
-    public double getAcceleration() {
-        try {
-            measurementLock.lock();
-            return measurements.getAcceleration();
-        } finally {
-            measurementLock.unlock();
-        }
-    }
-
-    /**
-     * gets the current setpoint of the controller (if using profiled control mode, this will be the next setpoint (not the goal always)
-     *
-     * @return the current setpoint of the controller
-     */
-    public double getSetpoint() {
-        try {
-            setpointLock.lock();
-            return setpoint.position;
-        } finally {
-            setpointLock.unlock();
-        }
-    }
-
-    /**
-     * if using profiled control mode, this will return the goal of the controller (the end state)
-     * if not using profiled control mode, this will return the setpoint of the controller
-     *
-     * @return the current goal of the controller
-     */
-    public TrapezoidProfile.State getGoal() {
-
-        try {
-            setpointLock.lock();
-            return controlMode.needMotionProfile() ? goal : setpoint;
-        } finally {
-            setpointLock.unlock();
-        }
-    }
-
-    /**
-     * gets the current PID gains of the controller (will only include P, I, D, maybe F)
-     *
-     * @return the current PID gains of the controller
-     */
-    public PIDFGains getPIDF() {
-        return currentGains;
-    }
-
-    /**
-     * @return true if the pid controller is at the setpoint (within the tolerance)
-     */
-    public boolean atSetpoint() {
-        return pidController.atSetpoint();
-    }
-
-    /**
-     * sets the motor as a follower to another motor,
-     * this will make the motor follow the output of the master motor
-     * (this will make the motor ignore any reference set to it)
-     * can only be undone by restarting the code
-     *
-     * @param master the primary motor controller (the one that this motor will follow)
-     * @param invert true, if the motor should follow the master in reverse
-     *               (if the master spins clockwise, this motor will spin counter-clockwise)
+     * @param master the motor to follow (must be the same kind of motor)
+     * @param invert true to spin opposite to the master
+     * @throws IllegalArgumentException if the master is a different kind of motor
      */
     public void setMotorAsFollower(MarinersController master, boolean invert) {
         if (master.getClass() != this.getClass())
@@ -581,17 +427,25 @@ public abstract class MarinersController {
         setMotorFollower(master, invert);
     }
 
+    /**
+     * Configures the motor hardware to follow another motor.
+     *
+     * @param master the motor to follow
+     * @param invert true to spin opposite to the master
+     */
     protected abstract void setMotorFollower(MarinersController master, boolean invert);
 
     /**
-     * sets the reference of the controller
+     * Sets what the motor should do, with an extra feedforward.
+     * Ignored (and the motor is stopped) while the robot is disabled, and ignored for followers.
      *
-     * @param setpoint             the setpoint of the controller (needs to be appropriately set for the control mode)
-     * @param controlMode          the control mode of the controller
-     * @param arbitraryFeedForward the feed forward of the controller that is set by the reference
+     * @param setpoint             the target, in the units of the control mode (for profiled modes: the goal)
+     * @param controlMode          how to reach the target
+     * @param arbitraryFeedForward volts added to the output on every step
+     * @throws NullPointerException if a closed-loop mode is used without PID gains, or a profiled mode without a
+     *                              profile
      */
     public void setReference(double setpoint, ControlMode controlMode, double arbitraryFeedForward) {
-
         Objects.requireNonNull(controlMode, "Control mode cannot be null");
 
         if (controlMode.needPID()) Objects.requireNonNull(pidController, "PID control on mode requires pid gains");
@@ -626,20 +480,21 @@ public abstract class MarinersController {
                 case ProfiledPosition, ProfiledVelocity -> this.goal.position = setpoint;
                 default -> stopMotorOutput();
             }
-
         } finally {
             setpointLock.unlock();
         }
     }
 
     /**
-     * sets the reference of the controller
+     * Sets what the motor should do (no extra feedforward).
+     * Ignored (and the motor is stopped) while the robot is disabled, and ignored for followers.
      *
-     * @param setpoint    the setpoint of the controller (needs to be appropriately set for the control mode)
-     * @param controlMode the control mode of the controller
+     * @param setpoint    the target, in the units of the control mode (for profiled modes: the goal)
+     * @param controlMode how to reach the target
+     * @throws NullPointerException if a closed-loop mode is used without PID gains, or a profiled mode without a
+     *                              profile
      */
     public void setReference(double setpoint, ControlMode controlMode) {
-
         Objects.requireNonNull(controlMode, "Control mode cannot be null");
 
         if (controlMode.needPID()) Objects.requireNonNull(pidController, "PID control on mode requires pid gains");
@@ -654,7 +509,6 @@ public abstract class MarinersController {
                 if (this.controlMode != ControlMode.Stopped) {
                     stopMotorOutput();
                     this.controlMode = ControlMode.Stopped;
-
                 }
                 return;
             }
@@ -675,62 +529,12 @@ public abstract class MarinersController {
                 case ProfiledPosition, ProfiledVelocity -> this.goal.position = setpoint;
                 default -> stopMotorOutput();
             }
-
         } finally {
             setpointLock.unlock();
         }
     }
 
-    /**
-     * sets the reference of the controller
-     *
-     * @param goal        the goal of the controller (needs to be appropriately set for the control mode)
-     *                    when using profiled position control mode, this would be the position and velocity of the controlled value
-     *                    when using profiled velocity control mode, this would be the velocity and acceleration of the controlled value
-     *                    this will be used when the end state first derivative is not zero
-     * @param controlMode the control mode of the controller (needs to be ProfiledPosition or ProfiledVelocity)
-     */
-    public void setReference(TrapezoidProfile.State goal, ControlMode controlMode) {
-
-        Objects.requireNonNull(goal, "Goal cannot be null");
-
-        Objects.requireNonNull(controlMode, "Control mode cannot be null");
-
-        if (!controlMode.needMotionProfile()) {
-            throw new IllegalArgumentException("Goal is only valid for Profiled control modes");
-        }
-
-        Objects.requireNonNull(pidController, "PID control on mode requires pid gains");
-
-        Objects.requireNonNull(profile, "Profiled control mode requires a profile");
-
-        try {
-            setpointLock.lock();
-
-            if (RobotState.isDisabled()) {
-                if (this.controlMode != ControlMode.Stopped) {
-                    stopMotorOutput();
-                    this.controlMode = ControlMode.Stopped;
-
-                }
-                return;
-            }
-
-            if (controlMode == ControlMode.Follower) {
-                DriverStation.reportError("cannot set reference to a follower motor", true);
-                return;
-            }
-
-            this.controlMode = controlMode;
-            this.goal = goal;
-        } finally {
-            setpointLock.unlock();
-        }
-    }
-
-    /**
-     * stops the motor (stops the pid controller and motor output) until a new reference is set
-     */
+    /** Stops the motor (no output, no control) until a new reference is set. */
     public void stopMotor() {
         try {
             setpointLock.lock();
@@ -742,57 +546,41 @@ public abstract class MarinersController {
     }
 
     /**
-     * sets the motor idle mode
+     * Sets what the motor does when it has no output.
      *
-     * @param brake true if the motor should brake when idle, false if the motor should coast when idle
+     * @param brake true to brake, false to coast
      */
     public abstract void setMotorIdleMode(boolean brake);
 
-    /**
-     * actually sets the motor output to 0
-     */
+    /** Sets the motor hardware output to 0 right away. */
     protected abstract void stopMotorOutput();
 
     /**
-     * sets the voltage output of the controller
-     * equivalent to {@link #setReference(double, ControlMode)} with ControlMode.Voltage
+     * Runs the motor open loop at a voltage (same as setReference(voltage, Voltage)).
      *
-     * @param voltage the voltage output of the controller
+     * @param voltage the output in volts (clamped to the max / min output)
      */
     public void setVoltage(double voltage) {
         setReference(voltage, ControlMode.Voltage);
     }
 
     /**
-     * sets the voltage output of the controller
-     * equivalent to {@link #setReference(double, ControlMode)} with ControlMode.Voltage
+     * Runs the motor open loop at a duty cycle (same as setReference(dutyCycle, DutyCycle)).
      *
-     * @param voltage the voltage output of the controller
-     */
-    public void setVoltage(edu.wpi.first.units.measure.Voltage voltage) {
-        setVoltage(voltage.baseUnitMagnitude());
-    }
-
-    /**
-     * sets the duty cycle output of the controller
-     * equivalent to {@link #setReference(double, ControlMode)} with ControlMode.DutyCycle
-     *
-     * @param dutyCycle the duty cycle output of the controller (from -1 to 1)
+     * @param dutyCycle the output from -1 to 1 (clamped to the max / min output divided by 12)
      */
     public void setDutyCycle(double dutyCycle) {
         setReference(dutyCycle, ControlMode.DutyCycle);
     }
 
     /**
-     * sets the pid gains of the controller
+     * Sets the PID gains (on the RIO and on the motor) and a constant feedforward of gains.getF() per setpoint unit.
      *
-     * @param gains the pid gains of the controller
-     * @throws IllegalArgumentException if the gains are null
+     * @param gains the PID gains, in volts per mechanism unit
+     * @throws NullPointerException if gains is null
      */
     public void setPIDF(PIDFGains gains) {
         Objects.requireNonNull(gains, "Gains cannot be null");
-
-        this.currentGains = gains;
 
         pidController = gains.createPIDController();
         setPIDFMotor(gains);
@@ -800,30 +588,28 @@ public abstract class MarinersController {
         feedForward = (measurement) -> gains.getF();
     }
 
+    /**
+     * Sends PID gains to the motor controller's own PID.
+     *
+     * @param gains the PID gains, in volts per mechanism unit
+     */
     protected abstract void setPIDFMotor(PIDFGains gains);
 
     /**
-     * sets the current limit and current threshold for the motor
-     * @param currentLimit the output current soft limit (will try to avoid going above)
-     * @param currentThreshold the current draw the motor will shut off after drawing (can be lower than limit)
+     * Sets the motor's current limits.
+     *
+     * @param currentLimit     the limit the motor tries to stay under (amps)
+     * @param currentThreshold the second limit (amps); what it means depends on the motor (see the subclass)
      */
     public abstract void setCurrentLimits(int currentLimit, int currentThreshold);
 
     /**
-     * Enables position wrapping for the controller.
-     * This method is used to wrap the position to be within a specified range.
-     * For example, if the minimum is 0 and the maximum is 1,
-     * and the position is 1.5, the position will be wrapped to 0.5.
-     * This is useful for systems that have a continuous range of motion.
-     * (like a swerve steer)
-     * DO NOT USE THIS FOR SYSTEMS THAT HAVE A LIMITED RANGE OF MOTION
-     * (like an elevator) OR CAN BE DAMAGED BY WRAPPING
-     * (like a turret)
+     * Turns on position wrapping: a position setpoint is moved to the equivalent position closest to the
+     * measurement (for example with a range of 0 to 1, 1.5 is the same as 0.5). Only for mechanisms that can spin
+     * forever, like a swerve steer. Never use it on something with a limited range (elevator, turret).
      *
-     * @param minMax An array containing the minimum and maximum values for position wrapping.
-     *               The array should have exactly two elements: the minimum value first, then the maximum value.
-     *               If null, position wrapping will be disabled.
-     * @throws IllegalArgumentException if the array length is not 2 or null.
+     * @param minMax [min, max] of the range, or null to turn wrapping off
+     * @throws IllegalArgumentException if the array doesn't have exactly 2 elements
      */
     public void enablePositionWrapping(Double[] minMax) {
         if (minMax != null && minMax.length != 2) {
@@ -834,82 +620,22 @@ public abstract class MarinersController {
     }
 
     /**
-     * reports an error to the driver station and the smart dashboard
+     * Turns on position wrapping (see {@link #enablePositionWrapping(Double[])}).
      *
-     * @param message the message to report (for example, "error setting current limits")
-     * @param error   the error code (for example, "current limit too low")
-     */
-    protected void reportError(String message, String error) {
-
-        String send = message + " for " + name + " motor with errorCode: " + error;
-
-        DriverStation.reportError(send, false);
-
-        try (Alert alert = new Alert(send, Alert.AlertType.kError)) {
-            alert.set(true);
-        }
-    }
-
-    /**
-     * reports a warning to the driver station and the smart dashboard
-     *
-     * @param message the message to report (for example, "warning setting current limits")
-     */
-    protected void reportWarning(@SuppressWarnings("SameParameterValue") String message) {
-
-        String send = message + " for " + name;
-
-        DriverStation.reportWarning(send, false);
-
-        try (Alert alert = new Alert(send, Alert.AlertType.kWarning)) {
-            alert.set(true);
-        }
-    }
-
-    /**
-     * sets the static feed forward of the controller
-     * (the voltage needed to overcome static friction)
-     *
-     * @param feedForward the voltage needed to overcome static friction (positive value)
-     */
-    public void setStaticFeedForward(double feedForward) {
-        this.motorKs = feedForward;
-    }
-
-    /**
-     * Enables position wrapping for the controller.
-     * This method is used to wrap the position to be within a specified range.
-     * For example, if the minimum is 0 and the maximum is 1,
-     * and the position is 1.5, the position will be wrapped to 0.5.
-     * This is useful for systems that have a continuous range of motion.
-     * (like a swerve steer)
-     * DO NOT USE THIS FOR SYSTEMS THAT HAVE A LIMITED RANGE OF MOTION
-     * (like an elevator) OR CAN BE DAMAGED BY WRAPPING
-     * (like a turret)
-     *
-     * @param minimum the minimum value
-     * @param maximum the maximum value
+     * @param minimum the start of the range
+     * @param maximum the end of the range
      */
     public void enablePositionWrapping(double minimum, double maximum) {
         enablePositionWrapping(new Double[]{minimum, maximum});
     }
 
     /**
-     * Disables position wrapping for the controller.
-     */
-    public void disablePositionWrapping() {
-        enablePositionWrapping(null);
-    }
-
-    /**
-     * Checks if position wrapping is enabled for the controller.
+     * Sets RIO-side soft limits. In position modes the setpoint is clamped between them; in the other modes the
+     * output is cut when pushing further past a limit.
      *
-     * @return true if position wrapping is enabled, false otherwise.
+     * @param limits [min, max] in mechanism units, or null to remove the limits
+     * @throws IllegalArgumentException if the array doesn't have exactly 2 elements or min is above max
      */
-    public boolean isPositionWrappingEnabled() {
-        return wrappingMinMax != null;
-    }
-
     public void enableSoftLimits(Double[] limits) {
         if (limits != null && limits.length != 2) {
             throw new IllegalArgumentException("limits must have exactly 2 elements");
@@ -922,44 +648,67 @@ public abstract class MarinersController {
         softLimits = limits;
     }
 
+    /**
+     * Sets RIO-side soft limits (see {@link #enableSoftLimits(Double[])}).
+     *
+     * @param min the lowest allowed position (mechanism units)
+     * @param max the highest allowed position (mechanism units)
+     */
     public void enableSoftLimits(double min, double max) {
         enableSoftLimits(new Double[]{min, max});
     }
 
+    /** Removes the RIO-side soft limits. */
     public void disableSoftLimits() {
         enableSoftLimits(null);
     }
 
-    public boolean isSoftLimitsEnabled() {
-        return softLimits != null;
-    }
-
     /**
-     * sets the pid gains and feed forward of the controller
+     * Reports an error to the Driver Station. It also creates a dashboard alert, but the alert is closed right away
+     * (try-with-resources), so in practice only the Driver Station message is seen.
      *
-     * @param gains       the pid gains of the controller (F is ignored)
-     * @param feedForward the function that calculates the feed forward of the controller based on the measurement
+     * @param message what failed (for example "Error setting current limits")
+     * @param error   the error code
      */
-    public void setPIDF(PIDFGains gains, Function<Double, Double> feedForward) {
+    protected void reportError(String message, String error) {
+        String send = message + " for " + name + " motor with errorCode: " + error;
 
-        Objects.requireNonNull(gains, "Gains cannot be null");
+        DriverStation.reportError(send, false);
 
-        Objects.requireNonNull(feedForward, "Feed forward cannot be null");
-
-        this.currentGains = gains;
-
-        pidController = gains.createPIDController();
-
-        setPIDFMotor(gains);
-
-        this.feedForward = feedForward;
+        try (Alert alert = new Alert(send, Alert.AlertType.kError)) {
+            alert.set(true);
+        }
     }
 
     /**
-     * sets a feedForward (different from the static feed forward)
-     * is multiplied by the setpoint
+     * Reports a warning to the Driver Station (the dashboard alert is closed right away, like in reportError).
      *
-     * @param kF units should be Volts / reference units
+     * @param message the warning
+     */
+    protected void reportWarning(@SuppressWarnings("SameParameterValue") String message) {
+        String send = message + " for " + name;
+
+        DriverStation.reportWarning(send, false);
+
+        try (Alert alert = new Alert(send, Alert.AlertType.kWarning)) {
+            alert.set(true);
+        }
+    }
+
+    /**
+     * Sets the static-friction voltage, added in the direction of the error (closed loop on the RIO only).
+     *
+     * @param feedForward the volts needed to start moving (positive)
+     */
+    public void setStaticFeedForward(double feedForward) {
+        this.staticFrictionVolts = feedForward;
+    }
+
+    /**
+     * Sets a constant feedforward that is multiplied by the setpoint (replaces the one from the PID gains).
+     *
+     * @param kF volts per setpoint unit
+     * @throws IllegalArgumentException if kF is negative
      */
     public void setFeedForward(double kF) {
         if (kF < 0) throw new IllegalArgumentException("feed forward should be greater then zero");
@@ -968,133 +717,61 @@ public abstract class MarinersController {
     }
 
     /**
-     * sets the feedforward to a function
+     * Replaces the measurements (for example to read an external encoder).
      *
-     * @param feedForward should return the feedForward value (units are Volts / reference Units)
-     */
-    public void setFeedForward(Function<Double, Double> feedForward) {
-        this.feedForward = feedForward;
-    }
-
-    /**
-     * sends the pid to the smart dashboard
-     * that way you can change the pid values on the fly
-     * WARNING this will break the feed forward if it is not static (base on the measurement)
-     * if using a controller that is on the rio, you can't stop the values from being updated on the board
-     * and also feedforward will be updated
-     * (both of them until you restart the code)
-     */
-    public void startPIDTuning() {
-        SmartDashboard.putData(name + "FeedForward", builder ->
-                builder.addDoubleProperty("feedForward", () -> feedForward.apply(0.0),
-                        (value) -> feedForward = (measurement) -> value));
-
-        isRunningPIDTuning = true;
-
-        SmartDashboard.putData(name + "PID", pidController);
-    }
-
-    /**
-     * stops the pid tuning
-     * only does something if started the tuning and using the motor controller on the motor
-     */
-    public void stopPIDTuning() {
-        isRunningPIDTuning = false;
-    }
-
-    /**
-     * checks if the pid tuning is running
-     *
-     * @return true if the pid tuning is running
-     */
-    public boolean isRunningPIDTuning() {
-        return isRunningPIDTuning;
-    }
-
-
-    /**
-     * sets the measurements of the controller
-     *
-     * @param measurements the measurements of the controller
-     *                     these are the position, velocity, and acceleration of the controlled value
+     * @param measurements the new position / velocity / acceleration source
+     * @throws NullPointerException if measurements is null
      */
     public void setMeasurements(MarinersMeasurements measurements) {
-
         Objects.requireNonNull(measurements, "Measurements cannot be null");
 
         this.measurements = measurements;
     }
 
+    /**
+     * Gets the measurements (for example to change the gear ratio).
+     *
+     * @return the current measurements object
+     */
     public MarinersMeasurements getMeasurements() {
         return measurements;
     }
 
     /**
-     * sets the max and min output of the controller in volts
+     * Sets the output limits on the RIO and on the motor.
      *
-     * @param maxMinOutput the max and min output of the controller in volts
-     */
-    public void setMaxMinOutput(double[] maxMinOutput) {
-
-        Objects.requireNonNull(maxMinOutput, "Max min output cannot be null");
-
-        setMaxMinOutput(maxMinOutput[0], maxMinOutput[1]);
-    }
-
-    /**
-     * sets the max and min output of the controller in volts
-     *
-     * @param max the max output of the controller in volts
-     * @param min the min output of the controller in volts
+     * @param max the highest output in volts
+     * @param min the lowest output in volts (its sign is ignored on the RIO; it is always used as a negative limit)
      */
     public void setMaxMinOutput(double max, double min) {
         this.maxMinOutput = new double[]{max, -Math.abs(min)};
         setMaxMinOutputMotor(max, min);
     }
 
+    /**
+     * Sends output limits to the motor controller.
+     *
+     * @param max the highest output in volts
+     * @param min the lowest output in volts
+     */
     protected abstract void setMaxMinOutputMotor(double max, double min);
 
     /**
-     * sets the profile of the controller
+     * Sets the motion profile for the profiled modes.
      *
-     * @param profile the profile of the controller
-     *                (needs to be appropriately set for the control mode)
-     *                normally, this would be the max velocity and acceleration of the controlled value,
-     *                but if used profiled velocity control, this would be the max acceleration and jerk
-     */
-    public void setProfile(TrapezoidProfile profile) {
-        this.profile = profile;
-    }
-
-    /**
-     * sets the profile of the controller
-     *
-     * @param constraints the constraints of the profile (needs to be appropriately set for the control mode)
-     *                    normally, this would be the max velocity and acceleration of the controlled value,
-     *                    but if used profiled velocity control, this would be the max acceleration and jerk
+     * @param constraints the max velocity and acceleration (for ProfiledVelocity: max acceleration and jerk)
+     * @throws NullPointerException if constraints is null
      */
     public void setProfile(TrapezoidProfile.Constraints constraints) {
-
         Objects.requireNonNull(constraints, "Constraints cannot be null");
 
         profile = new TrapezoidProfile(constraints);
     }
 
     /**
-     * sets the profile of the controller
+     * Sets the deadband: outputs this small are sent as 0 (on the RIO and, where supported, on the motor).
      *
-     * @param first_derivative  the max value of the first derivative of the controlled value (for example, if using position control, this would be velocity)
-     * @param second_derivative the max value of the second derivative of the controlled value (for example, if using position control, this would be acceleration)
-     */
-    public void setProfile(double first_derivative, double second_derivative) {
-        profile = new TrapezoidProfile(new TrapezoidProfile.Constraints(first_derivative, second_derivative));
-    }
-
-    /**
-     * sets the deadband of the motor in duty cycle
-     * if the motor output is less than this value, the motor will not put out any power
-     *
-     * @param deadBand the deadband of the motor in duty cycle
+     * @param deadBand the deadband as a duty cycle (0 to 1)
      */
     public void setMotorDeadBandDutyCycle(double deadBand) {
         motorVoltageDeadBand = deadBand;
@@ -1102,55 +779,40 @@ public abstract class MarinersController {
     }
 
     /**
-     * sends the deadband to the motor
+     * Sends the deadband to the motor controller.
      *
-     * @param deadBand the deadband of the motor in duty cycle
+     * @param deadBand the deadband as a duty cycle (0 to 1)
      */
     protected abstract void setMotorDeadBandDutyCycleMotor(double deadBand);
 
     /**
-     * sets the deadband of the motor in voltage
-     * if the motor output is less than this value, the motor will not put out any power
-     * motors work in duty cycle, so this will convert the voltage to duty cycle (12 volts is 1)
+     * Sets the deadband in volts (converted to a duty cycle, 12 V = 1).
      *
-     * @param deadBand the deadband of the motor in voltage
+     * @param deadBand the deadband in volts
      */
     public void setMotorDeadBandVoltage(double deadBand) {
         setMotorDeadBandDutyCycle(deadBand / 12);
     }
 
     /**
-     * is the motor inverted
-     * true if counterclockwise is positive, false if clockwise is positive
+     * Sets the motor direction.
      *
-     * @param inverted true if the motor is inverted, false if the motor is not inverted
+     * @param inverted true for counter-clockwise positive, false for clockwise positive
      */
     public abstract void setMotorInverted(boolean inverted);
 
-    /**
-     * resets the motor encoder
-     * (only works if the measurements are based on the encoder)
-     */
+    /** Sets the motor's built-in encoder to 0 (only matters if the measurements come from that encoder). */
     public abstract void resetMotorEncoder();
 
     /**
-     * sets the motor encoder position
-     * (only works if the measurements are based on the encoder)
-     * the value is multiplied by the gear ratio
+     * Creates the controller (no PID, no profile) and starts its Notifier through {@link ControllerMaster}.
      *
-     * @param position the position of the motor encoder (default is rotations)
-     */
-    public abstract void setMotorEncoderPosition(double position);
-
-
-    /**
-     * creates the controller without any pid control or feed forward
-     *
-     * @param name     the name of the motor
-     * @param location the location of the controller where it is running
+     * @param name     the motor name, used in log keys ("Motors/&lt;name&gt;")
+     * @param location where closed-loop control is calculated
+     * @throws NullPointerException     if name or location is null
+     * @throws IllegalArgumentException if name is blank
      */
     protected MarinersController(String name, ControllerLocation location) {
-
         Objects.requireNonNull(name, "Name cannot be null");
 
         if (name.isBlank()) {
@@ -1162,6 +824,6 @@ public abstract class MarinersController {
         this.name = name;
         this.location = location;
 
-        this.RUN_HZ = ControllerMaster.getInstance().addController(this, location);
+        this.runHz = ControllerMaster.getInstance().addController(this, location);
     }
 }

@@ -1,5 +1,7 @@
 package frc.util.MarinersController;
 
+import java.util.LinkedList;
+
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
@@ -10,21 +12,17 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.*;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
-import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
-
+import com.ctre.phoenix6.signals.NeutralModeValue;
 
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Temperature;
 import edu.wpi.first.units.measure.Voltage;
 import frc.util.PIDFGains;
 
-import java.util.LinkedList;
-
 /**
- * A class to control a TalonFX motor controller
- * @see MarinersController
- * @see TalonFX
+ * A {@link MarinersController} for a CTRE TalonFX (Kraken / Falcon). Position, velocity and acceleration come from
+ * the motor's built-in encoder unless {@link #setMeasurements} replaces them.
  */
 public class MarinersTalonFX extends MarinersController {
 
@@ -35,15 +33,9 @@ public class MarinersTalonFX extends MarinersController {
     private static final int MOTOR_VOLTAGE_UPDATE_HZ = 50;
     private static final int DUTY_CYCLE_UPDATE_HZ = 100;
 
-    /**
-     * the TalonFX motor controller
-     */
     private final TalonFX motor;
 
-    /**
-     * the configuration for the motor output
-     * (needed that info is not lost when changing the motor output)
-     */
+    /** Kept so each partial config change doesn't lose the other settings. */
     private final TalonFXConfiguration config = new TalonFXConfiguration();
 
     private final StatusSignal<Temperature> deviceTemp;
@@ -53,17 +45,16 @@ public class MarinersTalonFX extends MarinersController {
     private final StatusSignal<Voltage> motorVoltage;
     private final StatusSignal<Double> dutyCycle;
 
+    /** The logging signals, refreshed together in {@link #updateInputs}. */
     private final BaseStatusSignal[] signals;
 
     /**
-     * create a new measurement object for the motor
-     * using the built-in position, velocity, and acceleration
-     * this creates a measurement object that waits for all the signals to update before returning the value
-     * (that means that it is a blocking call)
-     * @param gearRatio the gear ratio of the motor
-     * @return the new measurement object
+     * Creates measurements from the motor's built-in position, velocity and acceleration signals.
+     *
+     * @param gearRatio motor rotations per mechanism rotation
+     * @return the measurements
      */
-    private MarinersMeasurements createMeasurement(double gearRatio){
+    private MarinersMeasurements createMeasurement(double gearRatio) {
         return new MarinersMeasurementsCTRE(
                 motor.getPosition(),
                 motor.getVelocity(),
@@ -72,7 +63,15 @@ public class MarinersTalonFX extends MarinersController {
         );
     }
 
-    public MarinersTalonFX(String name, ControllerLocation location, int id, double gearRatio){
+    /**
+     * Creates the controller without PID gains.
+     *
+     * @param name      the motor name (for logging)
+     * @param location  where closed-loop control is calculated
+     * @param id        the CAN id
+     * @param gearRatio motor rotations per mechanism rotation
+     */
+    public MarinersTalonFX(String name, ControllerLocation location, int id, double gearRatio) {
         super(name, location);
 
         this.motor = createMotor(id);
@@ -84,83 +83,90 @@ public class MarinersTalonFX extends MarinersController {
         this.motorVoltage = motor.getMotorVoltage();
         this.dutyCycle = motor.getDutyCycle();
 
-        LinkedList<BaseStatusSignal> signals = new LinkedList<>();
+        LinkedList<BaseStatusSignal> signalList = new LinkedList<>();
 
-        signals.add(deviceTemp);
-        signals.add(supplyCurrent);
-        signals.add(statorCurrent);
-        signals.add(supplyVoltage);
-        signals.add(motorVoltage);
-        signals.add(dutyCycle);
+        signalList.add(deviceTemp);
+        signalList.add(supplyCurrent);
+        signalList.add(statorCurrent);
+        signalList.add(supplyVoltage);
+        signalList.add(motorVoltage);
+        signalList.add(dutyCycle);
 
-        this.signals = new BaseStatusSignal[signals.size()];
+        this.signals = new BaseStatusSignal[signalList.size()];
 
-        signals.toArray(this.signals);
+        signalList.toArray(this.signals);
 
         super.setMeasurements(createMeasurement(gearRatio));
     }
 
     /**
-     * creates the controller
-     * @param name the name of the controller (for logging)
-     * @param location the location of the controller (RIO or MOTOR)
+     * Creates the controller without PID gains and a gear ratio of 1.
+     *
+     * @param name     the motor name (for logging)
+     * @param location where closed-loop control is calculated
+     * @param id       the CAN id
      */
-    public MarinersTalonFX(String name, ControllerLocation location, int id){
+    public MarinersTalonFX(String name, ControllerLocation location, int id) {
         this(name, location, id, 1);
     }
 
     /**
-     * creates the controller
-     * @param name the name of the controller (for logging)
-     * @param location the location of the controller (RIO or MOTOR)
-     * @param gains the PIDF gains for the controller (the units are voltage to measurements units)
+     * Creates the controller with PID gains and a gear ratio of 1.
+     *
+     * @param name     the motor name (for logging)
+     * @param location where closed-loop control is calculated
+     * @param id       the CAN id
+     * @param gains    the PID gains (volts per mechanism unit)
      */
-    public MarinersTalonFX(String name, ControllerLocation location, int id, PIDFGains gains){
+    public MarinersTalonFX(String name, ControllerLocation location, int id, PIDFGains gains) {
         this(name, location, id, gains, 1);
     }
 
     /**
-     * creates the controller
-     * @param name the name of the controller (for logging)
-     * @param location the location of the controller (RIO or MOTOR)
-     * @param gains the PIDF gains for the controller
-     * @param gearRatio the gear ratio of the motor
+     * Creates the controller with PID gains.
+     *
+     * @param name      the motor name (for logging)
+     * @param location  where closed-loop control is calculated
+     * @param id        the CAN id
+     * @param gains     the PID gains (volts per mechanism unit)
+     * @param gearRatio motor rotations per mechanism rotation
      */
-    public MarinersTalonFX(String name, ControllerLocation location, int id, PIDFGains gains, double gearRatio){
+    public MarinersTalonFX(String name, ControllerLocation location, int id, PIDFGains gains, double gearRatio) {
         this(name, location, id, gearRatio);
 
         setPIDF(gains);
     }
 
     /**
-     * @return the TalonFX motor controller
+     * Gets the underlying CTRE motor object.
+     *
+     * @return the TalonFX
      */
-    public TalonFX getMotor(){
+    public TalonFX getMotor() {
         return motor;
     }
 
     /**
-     * creates a new TalonFX motor controller
-     * @param id the id of the motor controller
-     * @return the new motor controller
+     * Creates the TalonFX, resets it to the default config and sets the signal update rates.
+     *
+     * @param id the CAN id
+     * @return the configured TalonFX
      */
-    private TalonFX createMotor(int id){
+    private TalonFX createMotor(int id) {
         TalonFX talonFX = new TalonFX(id);
 
         talonFX.getConfigurator().apply(new TalonFXConfiguration());
 
         StatusCode error;
 
-        // set the update frequency for position signal to the run frequency
-        error = talonFX.getPosition().setUpdateFrequency(RUN_HZ);
+        // Position, velocity and acceleration update as fast as the controller runs.
+        error = talonFX.getPosition().setUpdateFrequency(runHz);
         reportError("Error setting position update frequency", error);
 
-        // set the update frequency for velocity signal to the run frequency
-        error = talonFX.getVelocity().setUpdateFrequency(RUN_HZ);
+        error = talonFX.getVelocity().setUpdateFrequency(runHz);
         reportError("Error setting velocity update frequency", error);
 
-        // set the update frequency for acceleration signal to the run frequency
-        error = talonFX.getAcceleration().setUpdateFrequency(RUN_HZ);
+        error = talonFX.getAcceleration().setUpdateFrequency(runHz);
         reportError("Error setting acceleration update frequency", error);
 
         error = talonFX.getDeviceTemp().setUpdateFrequency(DEVICE_TEMP_UPDATE_HZ);
@@ -187,28 +193,35 @@ public class MarinersTalonFX extends MarinersController {
         return talonFX;
     }
 
-
+    /**
+     * Sends the P, I and D gains to slot 0, converted from volts per mechanism unit to the Talon's units
+     * (divided by the gear ratio and by 12). kF is not sent; the feedforward is added to each request instead.
+     *
+     * @param gains the PID gains
+     */
     @Override
     protected void setPIDFMotor(PIDFGains gains) {
         Slot0Configs slot0 = new Slot0Configs();
 
         slot0.kP = gains.getP() / measurements.getGearRatio() / 12;
-
         slot0.kI = gains.getI() / measurements.getGearRatio() / 12;
-
         slot0.kD = gains.getD() / measurements.getGearRatio() / 12;
 
         StatusCode error = motor.getConfigurator().apply(slot0);
         reportError("Error setting PIDF gains", error);
     }
 
+    /**
+     * Sets and enables the stator and supply current limits.
+     *
+     * @param currentLimit     the stator current limit (amps)
+     * @param currentThreshold the supply current limit (amps)
+     */
     @Override
     public void setCurrentLimits(int currentLimit, int currentThreshold) {
-
         CurrentLimitsConfigs limit = config.CurrentLimits;
 
         limit.StatorCurrentLimit = currentLimit;
-
         limit.SupplyCurrentLimit = currentThreshold;
 
         limit.SupplyCurrentLimitEnable = true;
@@ -218,6 +231,12 @@ public class MarinersTalonFX extends MarinersController {
         reportError("Error setting current limits", error);
     }
 
+    /**
+     * Sets the Talon's peak duty cycle and voltage outputs.
+     *
+     * @param max the highest output in volts
+     * @param min the lowest output in volts (always used as a reverse limit)
+     */
     @Override
     protected void setMaxMinOutputMotor(double max, double min) {
         applyPeakOutputs(config, max, min);
@@ -230,8 +249,10 @@ public class MarinersTalonFX extends MarinersController {
      * Writes the peak outputs into the config. The reverse peaks must be negative: the Talon clamps every
      * output between PeakReverse and PeakForward, so a positive PeakReverseVoltage turns even a 0 V request
      * into a forward push.
-     * @param max the max output in volts
-     * @param min the min output in volts (its sign is ignored, it is always used as a reverse limit)
+     *
+     * @param config the config to change
+     * @param max    the max output in volts
+     * @param min    the min output in volts (its sign is ignored, it is always used as a reverse limit)
      */
     static void applyPeakOutputs(TalonFXConfiguration config, double max, double min) {
         config.MotorOutput.PeakForwardDutyCycle = max / 12;
@@ -241,6 +262,11 @@ public class MarinersTalonFX extends MarinersController {
         config.Voltage.PeakReverseVoltage = -Math.abs(min);
     }
 
+    /**
+     * Sets the motor direction.
+     *
+     * @param inverted true for counter-clockwise positive, false for clockwise positive
+     */
     @Override
     public void setMotorInverted(boolean inverted) {
         MotorOutputConfigs motorOutputConfig = config.MotorOutput;
@@ -252,17 +278,17 @@ public class MarinersTalonFX extends MarinersController {
         reportError("Error setting motor inverted", error);
     }
 
+    /** Sets the built-in encoder to 0. */
     @Override
     public void resetMotorEncoder() {
         motor.setPosition(0);
-        
     }
 
-    @Override
-    public void setMotorEncoderPosition(double position) {
-        motor.setPosition(position * measurements.getGearRatio());
-    }
-
+    /**
+     * Sets the Talon's neutral deadband.
+     *
+     * @param deadBand the deadband as a duty cycle (its sign is ignored)
+     */
     @Override
     protected void setMotorDeadBandDutyCycleMotor(double deadBand) {
         MotorOutputConfigs motorOutputConfig = config.MotorOutput;
@@ -273,15 +299,24 @@ public class MarinersTalonFX extends MarinersController {
         reportError("Error setting deadband", error);
     }
 
-
+    /**
+     * Sets brake or coast. Also saved in the config so the stopped output (StaticBrake / CoastOut) matches.
+     *
+     * @param brake true to brake, false to coast
+     */
     @Override
-    public void setMotorIdleMode(boolean brake){
+    public void setMotorIdleMode(boolean brake) {
         NeutralModeValue mode = brake ? NeutralModeValue.Brake : NeutralModeValue.Coast;
 
         config.MotorOutput.NeutralMode = mode;
         motor.setNeutralMode(mode);
     }
 
+    /**
+     * Reads current, voltage, power, temperature and duty cycle for logging.
+     *
+     * @param inputs the readings to fill
+     */
     @Override
     protected void updateInputs(MotorInputs inputs) {
         BaseStatusSignal.refreshAll(signals);
@@ -296,55 +331,64 @@ public class MarinersTalonFX extends MarinersController {
         inputs.dutyCycle = dutyCycle.getValueAsDouble();
     }
 
-@Override
-protected void setMotorFollower(MarinersController master, boolean invert) {
-    MarinersTalonFX base = (MarinersTalonFX) master;
+    /**
+     * Makes the Talon follow another Talon.
+     *
+     * @param master the TalonFX to follow
+     * @param invert true to spin opposite to the master
+     */
+    @Override
+    protected void setMotorFollower(MarinersController master, boolean invert) {
+        MarinersTalonFX base = (MarinersTalonFX) master;
 
-    Follower follower = new Follower(
-        base.getMotor().getDeviceID(),
-        invert ? MotorAlignmentValue.Opposed : MotorAlignmentValue.Aligned
-    );
+        Follower follower = new Follower(
+                base.getMotor().getDeviceID(),
+                invert ? MotorAlignmentValue.Opposed : MotorAlignmentValue.Aligned
+        );
 
-    StatusCode error = motor.setControl(follower);
-    reportError("Error setting follower", error);
-}
+        StatusCode error = motor.setControl(follower);
+        reportError("Error setting follower", error);
+    }
 
+    /** Stops the Talon right away. */
     @Override
     protected void stopMotorOutput() {
         motor.stopMotor();
     }
 
     /**
-     * reports an error if the error code is not OK
-     * @param message the message to report
-     * @param error the error code
+     * Reports an error only if the status code is not OK.
+     *
+     * @param message what was being done
+     * @param error   the status code returned by the Talon
      */
     private void reportError(String message, StatusCode error) {
-        if(error != StatusCode.OK){
+        if (error != StatusCode.OK) {
             super.reportError(message, error.name());
         }
     }
 
+    /**
+     * Sends a control request: PositionVoltage / VelocityVoltage (with feedforward) for closed loop, VoltageOut,
+     * DutyCycleOut, or StaticBrake / CoastOut (matching the idle mode) for anything else.
+     *
+     * @param motorOutput the output (motor rotations for closed loop, volts, or duty cycle)
+     * @param controlMode how to interpret the output
+     * @param feedForward extra volts for closed loop
+     */
     @Override
     protected void setOutput(double motorOutput, ControlMode controlMode, double feedForward) {
-         ControlRequest request = switch (controlMode){
-                case Position, ProfiledPosition -> new PositionVoltage(motorOutput)
-                        .withFeedForward(feedForward);
+        ControlRequest request = switch (controlMode) {
+            case Position, ProfiledPosition -> new PositionVoltage(motorOutput).withFeedForward(feedForward);
+            case Velocity, ProfiledVelocity -> new VelocityVoltage(motorOutput).withFeedForward(feedForward);
+            case Voltage -> new VoltageOut(motorOutput);
+            case DutyCycle -> new DutyCycleOut(motorOutput);
+            default -> config.MotorOutput.NeutralMode == NeutralModeValue.Brake ?
+                    new StaticBrake() :
+                    new CoastOut();
+        };
 
-                case Velocity, ProfiledVelocity -> new VelocityVoltage(motorOutput)
-                        .withFeedForward(feedForward);
-
-                case Voltage -> new VoltageOut(motorOutput);
-
-                case DutyCycle -> new DutyCycleOut(motorOutput);
-
-                default -> config.MotorOutput.NeutralMode == NeutralModeValue.Brake ?
-                        new StaticBrake() :
-                        new CoastOut();
-            };
-
-            StatusCode error = motor.setControl(request);
-            reportError("Error setting motor output", error);
-
+        StatusCode error = motor.setControl(request);
+        reportError("Error setting motor output", error);
     }
 }

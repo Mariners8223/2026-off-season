@@ -2,94 +2,73 @@ package frc.robot.subsystems.DriveTrain.SwerveModules;
 
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.hardware.CANcoder;
-import com.ctre.phoenix6.signals.*;
-import edu.wpi.first.math.kinematics.SwerveModuleState;
-import edu.wpi.first.wpilibj.DutyCycleEncoder;
+import com.ctre.phoenix6.signals.SensorDirectionValue;
+
 import org.littletonrobotics.junction.AutoLog;
 
-public abstract class SwerveModuleIO{
+import edu.wpi.first.math.kinematics.SwerveModuleState;
+
+/** Hardware layer of one swerve module (drive motor, steer motor and absolute encoder). */
+public abstract class SwerveModuleIO {
+    /** Logged under "SwerveModule/&lt;module name&gt;". */
     @AutoLog
     static class SwerveModuleIOInputs {
+        /** Wheel speed (meters per second) and angle. */
         public SwerveModuleState currentState = new SwerveModuleState();
 
         public double drivePositionMeters = 0.0;
 
+        /** The CANcoder magnet health (real robot only). */
         public String magentHleath;
     }
 
     /**
-     * Updates the inputs of the module
+     * Reads the sensors.
+     *
+     * @param inputs the inputs to fill
      */
     abstract void updateInputs(SwerveModuleIOInputsAutoLogged inputs);
 
     /**
-     * sets the reference for the drive motor
+     * Runs the drive motor at a speed.
      *
-     * @param reference the target for the built-in PID controller
+     * @param reference the target wheel speed (meters per second)
      */
     public abstract void setDriveMotorReference(double reference);
 
     /**
-     * sets the reference for the drive motor
-     * @param reference the target for the built-in PID controller
-     * @param accelerationFeedForward the acceleration feed forward in (volts) / (m/s^2)
-     */
-    public abstract  void setDriveMotorReference(double reference, double accelerationFeedForward);
-
-    /**
-     * sets the voltage for the drive motor
-     * @param voltage the voltage to set the motor to
-     */
-    public abstract void setDriveMotorVoltage(double voltage);
-
-    /**
-     * sets the reference for the steer motor
+     * Runs the drive motor at a speed, with an acceleration feedforward.
      *
-     * @param reference the target for the built-in PID controller
+     * @param reference               the target wheel speed (meters per second)
+     * @param accelerationFeedForward the target wheel acceleration (meters per second squared), multiplied by kA
+     */
+    public abstract void setDriveMotorReference(double reference, double accelerationFeedForward);
+
+    /**
+     * Points the module.
+     *
+     * @param reference the target angle (rotations)
      */
     public abstract void setSteerMotorReference(double reference);
 
     /**
-     * sets the voltage for the steer motor
-     * @param voltage the voltage to set the motor to
-     */
-    public abstract void setSteerMotorVoltage(double voltage);
-
-    /**
-     * sets the idle mode of the module
+     * Sets brake or coast on both motors.
      *
-     * @param isBrakeMode true for brake mode, false for coast mode
+     * @param isBrakeMode true for brake, false for coast
      */
     abstract void setIdleMode(boolean isBrakeMode);
 
-    /**
-     * resets the drive encoder
-     */
+    /** Sets the drive distance to 0. */
     abstract void resetDriveEncoder();
 
-    abstract void startDriveCalibration();
-    abstract void endDriveCalibration();
-
-    abstract void startSteerCalibration();
-    abstract void endSteerCalibration();
-
     /**
-     * configures the absolute encoder (duty cycle encoder)
+     * Creates and configures a CANcoder: counter-clockwise positive, readings from -0.5 to 0.5 rotations, offset so
+     * 0 is the module pointing forward.
      *
-     * @param absEncoderID the port of the abs encoder on the rio
-     * @param zeroOffset   the zero offsets of the abs encoder
-     * @return the configured abs encoder
-     */
-    protected DutyCycleEncoder configDutyCycleEncoder(int absEncoderID, double zeroOffset) {
-        return new DutyCycleEncoder(absEncoderID, 1, zeroOffset);
-    }
-
-    /**
-     * configures the absolute encoder (CANCoder)
-     *
-     * @param absEncoderID              the port of the abs encoder on the CAN bus
-     * @param absoluteEncoderZeroOffset the zero offsets of the abs encoder
-     * @return the configured CANCoder
+     * @param absEncoderID              the CAN id
+     * @param absoluteEncoderZeroOffset the reading (rotations) when the module points forward
+     * @param updateRate                position, velocity and magnet-health update rate (Hz)
+     * @return the configured CANcoder
      */
     protected CANcoder configCANCoder(int absEncoderID, double absoluteEncoderZeroOffset, int updateRate) {
         CANcoder canCoder = new CANcoder(absEncoderID);
@@ -106,12 +85,9 @@ public abstract class SwerveModuleIO{
 
         canCoder.getConfigurator().apply(config);
 
-        // canCoder.setPosition(canCoder.getAbsolutePosition().getValueAsDouble());
-
         canCoder.getPosition().setUpdateFrequency(updateRate);
         canCoder.getVelocity().setUpdateFrequency(updateRate);
         canCoder.getMagnetHealth().setUpdateFrequency(updateRate);
-
 
         canCoder.optimizeBusUtilization();
 

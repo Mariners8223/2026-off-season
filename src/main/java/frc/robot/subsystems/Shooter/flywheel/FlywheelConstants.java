@@ -1,0 +1,77 @@
+package frc.robot.subsystems.Shooter.flywheel;
+
+import edu.wpi.first.math.controller.SimpleMotorFeedforward;
+import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
+import frc.util.MarinersController.MarinersController.ControllerLocation;
+import frc.util.PIDFGains;
+
+/** Flywheel hardware and gains, plus the shot table (distance to the hub → hood opening and flywheel RPM). */
+public final class FlywheelConstants {
+    public static final ControllerLocation CONTROLLER_LOCATION = ControllerLocation.RIO;
+    public static final int LEAD_MOTOR_ID = 19;
+    public static final int FOLLOWER_MOTOR_ID = 20;
+    public static final boolean IS_INVERTED = false;
+    public static final boolean IS_FOLLOWER_INVERTED_FROM_LEAD = true;
+
+    public static final double GEAR_RATIO = 1;
+    public static final int CURRENT_LIMIT = 80;
+    public static final int CURRENT_THRESHOLD = 100;
+
+    // Gains in volts per rotation per second (and per rotation per second squared for KA).
+    public static final double KS = 0.03245;
+    public static final double KV = 0.1132;
+    public static final double KA = 0.0070555;
+    public static final double KP = 0.16443;
+    public static final double KI = 0.1;
+
+    /** kF is 0: the feedforward is calculated every loop from {@link #FEEDFORWARD} and sent with the setpoint. */
+    public static final PIDFGains PID = new PIDFGains(KP, KI, 0, 0);
+    public static final SimpleMotorFeedforward FEEDFORWARD = new SimpleMotorFeedforward(KS, KV, KA);
+
+    /** The flywheel is "at speed" within this many RPM of the target. */
+    public static final double RPM_TOLERANCE = 20;
+
+    /** Each row: distance to the hub (meters), hood opening (0 = closed, 1 = fully open), flywheel RPM. */
+    private static final double[][] SHOT_TABLE = {
+            {2.3, 0.000, 2000},
+            {2.8, 0.225, 1000},
+            {3.3, 0.450, 1000},
+            {3.8, 0.675, 1000},
+            {4.3, 0.900, 1000},
+            {4.8, 1.000, 1000},
+            {5.3, 1.000, 1000},
+            {5.8, 1.000, 1000},
+    };
+
+    private static final InterpolatingDoubleTreeMap DISTANCE_TO_HOOD_PERCENT = new InterpolatingDoubleTreeMap();
+    private static final InterpolatingDoubleTreeMap DISTANCE_TO_RPM = new InterpolatingDoubleTreeMap();
+
+    static {
+        for (double[] row : SHOT_TABLE) {
+            DISTANCE_TO_HOOD_PERCENT.put(row[0], row[1]);
+            DISTANCE_TO_RPM.put(row[0], row[2]);
+        }
+    }
+
+    private FlywheelConstants() {}
+
+    /**
+     * Looks up how far to open the hood for a shot (interpolated between table rows, clamped at the ends).
+     *
+     * @param distanceToHub distance from the robot to the hub (meters)
+     * @return the hood opening, 0 (closed) to 1 (fully open)
+     */
+    public static double getHoodPercent(double distanceToHub) {
+        return DISTANCE_TO_HOOD_PERCENT.get(distanceToHub);
+    }
+
+    /**
+     * Looks up the flywheel speed for a shot (interpolated between table rows, clamped at the ends).
+     *
+     * @param distanceToHub distance from the robot to the hub (meters)
+     * @return the flywheel speed (RPM)
+     */
+    public static double getRPM(double distanceToHub) {
+        return DISTANCE_TO_RPM.get(distanceToHub);
+    }
+}

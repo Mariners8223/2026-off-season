@@ -4,50 +4,62 @@ import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.signals.MagnetHealthValue;
 
 import edu.wpi.first.math.geometry.Rotation2d;
-import frc.util.MarinersController.*;
+import frc.util.MarinersController.MarinersController;
+import frc.util.MarinersController.MarinersMeasurementsCTRE;
+import frc.util.MarinersController.MarinersSparkBase;
+import frc.util.MarinersController.MarinersTalonFX;
 
+/**
+ * A real swerve module: TalonFX drive (PID on the motor, measured in meters), Spark Max steer (PID on the RIO,
+ * measured by the CANcoder in rotations).
+ */
 public class SwerveModuleIODevBot extends SwerveModuleIO {
     private final MarinersController driveMotor;
     private final MarinersController steerMotor;
     private final CANcoder absEncoder;
 
-    private final double DRIVE_KA;
+    /** Drive acceleration feedforward (volts per meter per second squared). */
+    private final double driveKa;
 
-
+    /**
+     * Creates and configures the module's motors and encoder.
+     *
+     * @param name which module (picks its {@link DevBotConstants})
+     */
     public SwerveModuleIODevBot(SwerveModule.ModuleName name) {
-
         DevBotConstants constants = DevBotConstants.values()[name.ordinal()];
 
-        this.DRIVE_KA = constants.DRIVE_KA;
+        this.driveKa = constants.driveKa;
 
         driveMotor = new MarinersTalonFX(
                 "Drivebase/" + name.name() + " Drive Motor",
                 MarinersController.ControllerLocation.MOTOR,
-                constants.DRIVE_MOTOR_ID,
-                constants.DRIVE_MOTOR_PID,
+                constants.driveMotorId,
+                constants.driveMotorPid,
                 DevBotConstants.DRIVE_GEAR_RATIO / DevBotConstants.WHEEL_CIRCUMFERENCE_METERS);
 
-        driveMotor.setFeedForward(constants.DRIVE_KV);
+        driveMotor.setFeedForward(constants.driveKv);
 
-        driveMotor.setMotorInverted(constants.DRIVE_INVERTED);
+        driveMotor.setMotorInverted(constants.isDriveInverted);
 
-        driveMotor.setCurrentLimits(DevBotConstants.DRIVE_MOTOR_CURRENT_LIMIT, DevBotConstants.DRIVE_MOTOR_CURRENT_THRESHOLD);
+        driveMotor.setCurrentLimits(DevBotConstants.DRIVE_MOTOR_CURRENT_LIMIT,
+                DevBotConstants.DRIVE_MOTOR_CURRENT_THRESHOLD);
 
-        driveMotor.setMotorDeadBandVoltage(constants.DRIVE_KS);
+        driveMotor.setMotorDeadBandVoltage(constants.driveKs);
 
         driveMotor.setProfile(DevBotConstants.DRIVE_CONSTRAINTS);
 
         steerMotor = new MarinersSparkBase(
                 "Drivebase/" + name.name() + " Steer Motor",
                 MarinersController.ControllerLocation.RIO,
-                constants.STEER_MOTOR_ID,
+                constants.steerMotorId,
                 true,
                 MarinersSparkBase.MotorType.SPARK_MAX,
-                constants.STEER_MOTOR_PID);
+                constants.steerMotorPid);
 
-        steerMotor.setMotorInverted(constants.STEER_INVERTED);
+        steerMotor.setMotorInverted(constants.isSteerInverted);
 
-        steerMotor.setMotorDeadBandVoltage(constants.STEER_KS);
+        steerMotor.setMotorDeadBandVoltage(constants.steerKs);
 
         steerMotor.enablePositionWrapping(-0.5, 0.5);
 
@@ -55,15 +67,13 @@ public class SwerveModuleIODevBot extends SwerveModuleIO {
 
         steerMotor.setCurrentLimits(30, 40);
 
-        absEncoder = configCANCoder(constants.ABSOLUTE_ENCODER_ID, constants.ABSOLUTE_ZERO_OFFSET, (int) steerMotor.RUN_HZ);
+        absEncoder = configCANCoder(constants.absoluteEncoderId, constants.absoluteZeroOffset, (int) steerMotor.runHz);
 
         steerMotor.setMeasurements(new MarinersMeasurementsCTRE(
                 absEncoder.getPosition(),
                 absEncoder.getVelocity(),
                 1
         ));
-
-
     }
 
     @Override
@@ -85,23 +95,12 @@ public class SwerveModuleIODevBot extends SwerveModuleIO {
 
     @Override
     public void setDriveMotorReference(double reference, double acceleration) {
-        driveMotor.setReference(reference, MarinersController.ControlMode.Velocity,
-                acceleration * DRIVE_KA);
-    }
-
-    @Override
-    public void setDriveMotorVoltage(double voltage) {
-        driveMotor.setVoltage(voltage);
+        driveMotor.setReference(reference, MarinersController.ControlMode.Velocity, acceleration * driveKa);
     }
 
     @Override
     public void setSteerMotorReference(double reference) {
         steerMotor.setReference(reference, MarinersController.ControlMode.Position);
-    }
-
-    @Override
-    public void setSteerMotorVoltage(double voltage) {
-        steerMotor.setVoltage(voltage);
     }
 
     @Override
@@ -114,32 +113,4 @@ public class SwerveModuleIODevBot extends SwerveModuleIO {
     public void resetDriveEncoder() {
         driveMotor.resetMotorEncoder();
     }
-
-    @Override
-    void startDriveCalibration() {
-        driveMotor.startPIDTuning();
-    }
-
-    @Override
-    void endDriveCalibration() {
-        //fix: CHANGE: startPIDTuning() -> stopPIDTuning(). REASON: "stop calibration" was starting it again, so it never stopped.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    driveMotor.startPIDTuning();
-        driveMotor.stopPIDTuning();
-    }
-
-    @Override
-    void startSteerCalibration() {
-        steerMotor.startPIDTuning();
-    }
-
-    @Override
-    void endSteerCalibration() {
-        //fix: CHANGE: startPIDTuning() -> stopPIDTuning(). REASON: "stop calibration" was starting it again, so it never stopped.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    steerMotor.startPIDTuning();
-        steerMotor.stopPIDTuning();
-    }
-
-
 }

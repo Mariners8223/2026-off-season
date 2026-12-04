@@ -1,5 +1,8 @@
 package frc.robot.commands.Drive;
 
+import static frc.robot.subsystems.DriveTrain.DriveBaseConstants.TRACK_WIDTH_METERS;
+import static frc.robot.subsystems.DriveTrain.DriveBaseConstants.WHEELBASE_METERS;
+
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -7,93 +10,106 @@ import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import frc.robot.Robot;
 import frc.robot.RobotContainer;
 import frc.robot.subsystems.DriveTrain.DriveBase;
-
 import frc.robot.subsystems.DriveTrain.SwerveModules.DevBotConstants;
 
-import static frc.robot.subsystems.DriveTrain.DriveBaseConstants.DISTANCE_BETWEEN_WHEELS_HORIZONTAL;
-import static frc.robot.subsystems.DriveTrain.DriveBaseConstants.DISTANCE_BETWEEN_WHEELS_VERTICAL;
-
+/**
+ * The default teleop drive: field-relative, left stick moves, right stick X turns. Holding R2 slows down (down to
+ * half speed), and the top speed is lower while intaking ({@link #slowSpeed}). While
+ * {@link RobotContainer#xLockWhileShooting} is true and no stick is moved, the wheels lock in an X.
+ */
 public class DriveCommand extends Command {
+    /** Distance from the robot center to a wheel (meters). */
+    private static final double DRIVE_BASE_RADIUS_METERS = Math.hypot(WHEELBASE_METERS / 2, TRACK_WIDTH_METERS / 2);
+
+    /** Top speed while intaking, as a fraction of full speed (about 3 m/s). */
+    private static final double SLOW_SPEED_FRACTION = 0.63;
+
+    /** The current top wheel speed (m/s): full speed, or slower while intaking. */
+    private static double maxWheelSpeed;
+
+    /** The turn rate that spins the wheels at {@link #maxWheelSpeed}. */
+    private static double maxOmegaRadPerSec;
 
     private final DriveBase driveBase;
     private final CommandPS5Controller controller;
-    private static double MAX_FREE_WHEEL_SPEED;
-    private static double MAX_OMEGA_RAD_PER_SEC;
-    public static double driveBaseRadius = Math.hypot(DISTANCE_BETWEEN_WHEELS_HORIZONTAL / 2, DISTANCE_BETWEEN_WHEELS_VERTICAL / 2);
 
+    /**
+     * Creates the command and sets the top speed to full speed.
+     *
+     * @param driveBase  the drivetrain
+     * @param controller the driver controller
+     */
     public DriveCommand(DriveBase driveBase, CommandPS5Controller controller) {
         this.driveBase = driveBase;
         this.controller = controller;
         addRequirements(this.driveBase);
         setName("DriveCommand");
 
-        MAX_FREE_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
-        MAX_OMEGA_RAD_PER_SEC = MAX_FREE_WHEEL_SPEED / driveBaseRadius;
+        fullSpeed();
     }
 
+    /** Stops the robot. */
     @Override
     public void initialize() {
         driveBase.drive(new ChassisSpeeds());
     }
 
-    public static double deadBand(double value) {
+    /**
+     * Ignores small stick values (stick drift).
+     *
+     * @param value the stick value
+     * @return 0 if |value| is 0.1 or less, otherwise the value
+     */
+    private static double deadBand(double value) {
         return Math.abs(value) > 0.1 ? value : 0;
     }
 
-    public static void slowSpeed(){
-        MAX_FREE_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY * 0.63;//3ms
-
-        MAX_OMEGA_RAD_PER_SEC = MAX_FREE_WHEEL_SPEED / driveBaseRadius;
+    /** Lowers the top speed to {@link #SLOW_SPEED_FRACTION} of full speed (used while intaking). */
+    public static void slowSpeed() {
+        maxWheelSpeed = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY * SLOW_SPEED_FRACTION;
+        maxOmegaRadPerSec = maxWheelSpeed / DRIVE_BASE_RADIUS_METERS;
     }
 
-    public static void fullSpeed(){
-        MAX_FREE_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
-
-        MAX_OMEGA_RAD_PER_SEC = MAX_FREE_WHEEL_SPEED / driveBaseRadius;
+    /** Sets the top speed back to full speed. */
+    public static void fullSpeed() {
+        maxWheelSpeed = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
+        maxOmegaRadPerSec = maxWheelSpeed / DRIVE_BASE_RADIUS_METERS;
     }
 
-
+    /** Drives from the sticks (field-relative, flipped for red). While feeding a shot with the sticks still, holds the wheels in an X instead. */
     @Override
     public void execute() {
-        //calculates a value from 1 to the max wheel speed based on the R2 axis
-        // double R2Axis = (1 - (0.5 + controller.getR2Axis() / 2)) * (driveBase.MAX_FREE_WHEEL_SPEED - 1) + 1;
-        // double R2Axis  = 1 - (0.5 + controller.getRightTriggerAxis() / 2);
-        double R2Axis  = 1 - controller.getR2Axis();
+        // 1 with R2 released, down to 0.5 with R2 fully pressed.
+        double speedMultiplier = 1 - controller.getR2Axis();
 
-        if(R2Axis <= 0.5) {
-            R2Axis = 0.5;
+        if (speedMultiplier <= 0.5) {
+            speedMultiplier = 0.5;
         }
 
-        //sets the value of the 3 vectors we need (accounting for drift)
-        double leftX = -deadBand(controller.getLeftY());
-        double leftY = -deadBand(controller.getLeftX());
-        double rightX = -deadBand(controller.getRightX());
+        double xSpeed = -deadBand(controller.getLeftY());
+        double ySpeed = -deadBand(controller.getLeftX());
+        double rotationSpeed = -deadBand(controller.getRightX());
 
         // While feeding a shot, hold the wheels in an X so the robot can't be pushed.
         // Moving either stick still drives normally.
-        if (RobotContainer.xLockWhileShooting && leftX == 0 && leftY == 0 && rightX == 0) {
+        if (RobotContainer.xLockWhileShooting && xSpeed == 0 && ySpeed == 0 && rotationSpeed == 0) {
             driveBase.setStatesX();
             return;
         }
 
-        leftX *= R2Axis * MAX_FREE_WHEEL_SPEED;
-        leftY *= R2Axis * MAX_FREE_WHEEL_SPEED;
-        rightX *= R2Axis * MAX_OMEGA_RAD_PER_SEC;
+        xSpeed *= speedMultiplier * maxWheelSpeed;
+        ySpeed *= speedMultiplier * maxWheelSpeed;
+        rotationSpeed *= speedMultiplier * maxOmegaRadPerSec;
 
-        ChassisSpeeds fieldRelativeSpeeds = new ChassisSpeeds(leftX, leftY, rightX);
+        ChassisSpeeds fieldRelativeSpeeds = new ChassisSpeeds(xSpeed, ySpeed, rotationSpeed);
 
-        //fix: CHANGE: getRotation2d() (raw gyro) -> getHeading() (pose-estimator field heading).
-        // REASON: the raw gyro is no longer reset to the field, and the estimator heading is the one vision can
-        // correct. Field-relative driving now heals after a bad heading instead of staying skewed all match.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    Rotation2d gyroAngle = driveBase.getRotation2d();
-        Rotation2d gyroAngle = driveBase.getHeading();
+        // The pose-estimator heading (not the raw gyro), so vision can correct it.
+        Rotation2d fieldHeading = driveBase.getHeading();
 
-        if(Robot.isRedAlliance) gyroAngle = gyroAngle.plus(Rotation2d.fromDegrees(180));
+        if (Robot.isRedAlliance) fieldHeading = fieldHeading.plus(Rotation2d.fromDegrees(180));
 
-        ChassisSpeeds robotRelativeSpeeds = ChassisSpeeds.fromFieldRelativeSpeeds(fieldRelativeSpeeds, gyroAngle);
+        ChassisSpeeds robotRelativeSpeeds = ChassisSpeeds.fromFieldRelativeSpeeds(fieldRelativeSpeeds, fieldHeading);
 
-        //drives the robot with the values
         driveBase.drive(robotRelativeSpeeds);
     }
 }

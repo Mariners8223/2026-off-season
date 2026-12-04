@@ -1,23 +1,24 @@
 package frc.util.FastGyros;
 
+import java.util.LinkedList;
+
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.Pigeon2;
+
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.LinearAcceleration;
 import edu.wpi.first.util.sendable.SendableBuilder;
 
-import java.util.LinkedList;
+/** A CTRE Pigeon 2 gyro. All its signals are refreshed together once per loop. */
+public class PigeonIO extends GyroIO {
 
-public class PigeonIO extends GyroIO{
-
-    private final Pigeon2 pigeon;
-
-    /** //fix: CHANGE: new. Converts the Pigeon's g units to m/s^2 (see updateInputs). */
+    /** The Pigeon reports acceleration in g; GyroIO promises m/s^2. */
     private static final double G_TO_METERS_PER_SECOND_SQUARED = 9.80665;
 
+    private final Pigeon2 pigeon;
     private final BaseStatusSignal[] signals;
 
     private final StatusSignal<Angle> yaw;
@@ -27,11 +28,15 @@ public class PigeonIO extends GyroIO{
     private final StatusSignal<LinearAcceleration> accelerationY;
     private final StatusSignal<AngularVelocity> yawRate;
 
-
+    /**
+     * Creates the Pigeon and sets how often each signal is sent on the CAN bus.
+     * Yaw, yaw rate and acceleration are sent at 100 Hz (fresh heading for odometry and vision, short collision
+     * spikes are caught); pitch and roll at 50 Hz (only used for filtering). Everything else is turned off.
+     *
+     * @param canID the Pigeon's CAN ID
+     */
     public PigeonIO(int canID) {
         pigeon = new Pigeon2(canID);
-
-        LinkedList<BaseStatusSignal> signals = new LinkedList<>();
 
         yaw = pigeon.getYaw();
         pitch = pigeon.getPitch();
@@ -40,41 +45,28 @@ public class PigeonIO extends GyroIO{
         accelerationY = pigeon.getAccelerationY();
         yawRate = pigeon.getAngularVelocityZWorld();
 
-        //fix: CHANGE: yaw and yawRate 50 Hz -> 100 Hz.
-        // REASON: with a 50 Hz signal and a 50 Hz robot loop, the heading could be up to 20 ms old when read. At 100 Hz
-        // it is at most 10 ms old (the max CTRE recommends on the roboRIO CAN bus). This makes odometry and the
-        // heading-aided vision solve more accurate while turning. Pitch/roll/accel stay at 50 Hz (only used for filtering).
-        //fix: PREVIOUS VERSION (before the fix):
-        //    yaw.setUpdateFrequency(50);
         yaw.setUpdateFrequency(100);
         pitch.setUpdateFrequency(50);
         roll.setUpdateFrequency(50);
-        //fix: CHANGE: accelerationX/Y 50 Hz -> 100 Hz.
-        // REASON: DriveBase now uses the acceleration to detect collisions. A hit is a short spike, and a newer
-        // sample makes it more likely that the loop sees the spike.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    accelerationX.setUpdateFrequency(50);
-        //    accelerationY.setUpdateFrequency(50);
         accelerationX.setUpdateFrequency(100);
         accelerationY.setUpdateFrequency(100);
-        //fix: PREVIOUS VERSION (before the fix):
-        //    yawRate.setUpdateFrequency(50);
         yawRate.setUpdateFrequency(100);
 
         pigeon.optimizeBusUtilization();
 
-        signals.add(yaw);
-        signals.add(pitch);
-        signals.add(roll);
-        signals.add(accelerationX);
-        signals.add(accelerationY);
-        signals.add(yawRate);
+        LinkedList<BaseStatusSignal> signalList = new LinkedList<>();
+        signalList.add(yaw);
+        signalList.add(pitch);
+        signalList.add(roll);
+        signalList.add(accelerationX);
+        signalList.add(accelerationY);
+        signalList.add(yawRate);
 
-        this.signals = new StatusSignal[signals.size()];
-
-        signals.toArray(this.signals);
+        this.signals = new StatusSignal[signalList.size()];
+        signalList.toArray(this.signals);
     }
 
+    /** Refreshes all signals and converts them to GyroIO's units and directions. */
     @Override
     public void updateInputs() {
         BaseStatusSignal.refreshAll(signals);
@@ -84,12 +76,6 @@ public class PigeonIO extends GyroIO{
         inputs.pitch = this.pitch.getValueAsDouble();
         inputs.roll = this.roll.getValueAsDouble();
         inputs.yawRate = -this.yawRate.getValueAsDouble();
-        //fix: CHANGE: multiply by 9.80665.
-        // REASON: the Pigeon 2 reports acceleration in g, but GyroIO (and SimGyroIO) promise m/s^2,
-        // so on the real robot the value was 9.8x too small.
-        //fix: PREVIOUS VERSION (before the fix):
-        //    inputs.accelerationX = this.accelerationX.getValueAsDouble();
-        //    inputs.accelerationY = this.accelerationY.getValueAsDouble();
         inputs.accelerationX = this.accelerationX.getValueAsDouble() * G_TO_METERS_PER_SECOND_SQUARED;
         inputs.accelerationY = this.accelerationY.getValueAsDouble() * G_TO_METERS_PER_SECOND_SQUARED;
     }
@@ -129,11 +115,21 @@ public class PigeonIO extends GyroIO{
         return inputs.accelerationY;
     }
 
+    /**
+     * Writes a new yaw to the Pigeon (a CAN call: the new value shows up a loop later).
+     *
+     * @param newAngle the heading the Pigeon should report from now on
+     */
     @Override
     public void reset(Rotation2d newAngle) {
         pigeon.setYaw(newAngle.getDegrees());
     }
 
+    /**
+     * Shows the Pigeon on the dashboard using its own sendable.
+     *
+     * @param builder the dashboard builder
+     */
     @Override
     public void initSendable(SendableBuilder builder) {
         pigeon.initSendable(builder);

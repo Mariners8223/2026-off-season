@@ -2,15 +2,24 @@ package frc.util;
 
 import static edu.wpi.first.units.Units.Seconds;
 
+import java.util.Optional;
+
 import edu.wpi.first.units.measure.Time;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import java.util.Optional;
 
+/**
+ * Tracks the 2026 match "shifts" and whether each alliance's hub is active right now.
+ * <p>
+ * The hub is active for both alliances in auto, transition and endgame. In between, the alliance that won auto
+ * and the one that lost take turns (the auto winner comes from the FMS game-specific message).
+ */
 public class HubTracker {
+
     /**
-     * Returns an {@link Optional} containing the current {@link Shift}.
-     * Will return {@link Optional#empty()} if disabled or in between auto and teleop.
+     * Finds the shift the match is in now.
+     *
+     * @return the current {@link Shift}, or empty when disabled or between auto and teleop
      */
     public static Optional<Shift> getCurrentShift() {
         double matchTime = getMatchTime();
@@ -25,31 +34,20 @@ public class HubTracker {
     }
 
     /**
-     * Returns an {@link Optional} containing the current {@link Time} remaining in the current shift.
-     * Will return {@link Optional#empty()} if disabled or in between auto and teleop.
+     * Calculates how long is left in the current shift.
+     *
+     * @return the time left in the current shift, or empty when disabled or between auto and teleop
      */
     public static Optional<Time> timeRemainingInCurrentShift() {
-        return getCurrentShift().map((shift) -> Seconds.of(shift.endTime - getMatchTime()));
+        return getCurrentShift().map(shift -> Seconds.of(shift.endTime - getMatchTime()));
     }
 
     /**
-     * Returns an {@link Optional} containing the next {@link Shift}.
-     * Will return {@link Optional#empty()} if disabled or in between auto and teleop.
-     */
-    public static Optional<Shift> getNextShift() {
-        double matchTime = getMatchTime();
-
-        for (Shift shift : Shift.values()) {
-            if (matchTime < shift.startTime) {
-                return Optional.of(shift);
-            }
-        }
-        return Optional.empty();
-    }
-
-    /**
-     * Returns whether the hub is active during the specified {@link Shift} for the specified {@link Alliance}.
-     * Will return {@code false} if disabled or in between auto and teleop.
+     * Checks whether an alliance's hub is active during a given shift.
+     *
+     * @param alliance the alliance to check
+     * @param shift    the shift to check
+     * @return true if that alliance's hub is active in that shift
      */
     public static boolean isActive(Alliance alliance, Shift shift) {
         Optional<Alliance> autoWinner = getAutoWinner();
@@ -66,8 +64,10 @@ public class HubTracker {
     }
 
     /**
-     * Returns whether the hub is active during the current {@link Shift} for the specified {@link Alliance}.
-     * Will return {@code false} if disabled or in between auto and teleop.
+     * Checks whether an alliance's hub is active right now.
+     *
+     * @param alliance the alliance to check
+     * @return true if that alliance's hub is active in the current shift, false when disabled or between auto and teleop
      */
     public static boolean isActive(Alliance alliance) {
         Optional<Shift> currentShift = getCurrentShift();
@@ -75,51 +75,14 @@ public class HubTracker {
     }
 
     /**
-     * Returns whether the hub is active during the specified {@link Shift} for the robot's {@link Alliance}.
-     * Will return {@code false} if disabled or in between auto and teleop.
-     */
-    public static boolean isActive(Shift shift) {
-        Optional<Alliance> alliance = DriverStation.getAlliance();
-        return alliance.isPresent() && isActive(alliance.get(), shift);
-    }
-
-    /**
-     * Returns whether the hub is active during the current {@link Shift} for the robot's {@link Alliance}.
-     * Will return {@code false} if disabled or in between auto and teleop.
-     */
-    public static boolean isActive() {
-        Optional<Shift> currentShift = getCurrentShift();
-        Optional<Alliance> alliance = DriverStation.getAlliance();
-        return currentShift.isPresent() && alliance.isPresent() && isActive(alliance.get(), currentShift.get());
-    }
-
-    /**
-     * Returns whether the hub is active for the next {@link Shift} for the specified {@link Alliance}.
-     * Will return {@code false} if disabled or in between auto and teleop.
-     */
-    public static boolean isActiveNext(Alliance alliance) {
-        Optional<Shift> nextShift = getNextShift();
-        return nextShift.isPresent() && isActive(alliance, nextShift.get());
-    }
-
-    /**
-     * Returns whether the hub is active during the specified {@link Shift} for the specified {@link Alliance}.
-     * Will return {@code false} if disabled or in between auto and teleop.
-     */
-    public static boolean isActiveNext() {
-        Optional<Shift> nextShift = getNextShift();
-        Optional<Alliance> alliance = DriverStation.getAlliance();
-        return nextShift.isPresent() && alliance.isPresent() && isActive(alliance.get(), nextShift.get());
-    }
-
-    /**
-     * Returns the {@link Alliance} that won auto as specified by the FMS/Driver Station's game specific message data.
-     * Will return {@link Optional#empty()} if no game message or alliance is available.
+     * Reads which alliance won auto from the FMS / Driver Station game-specific message ('B' or 'R').
+     *
+     * @return Blue for 'B', otherwise Red (also Red when there is no message yet)
      */
     public static Optional<Alliance> getAutoWinner() {
-        String msg = DriverStation.getGameSpecificMessage();
-        char msgChar = msg.length() > 0 ? msg.charAt(0) : ' ';
-        switch (msgChar) {
+        String message = DriverStation.getGameSpecificMessage();
+        char firstChar = message.length() > 0 ? message.charAt(0) : ' ';
+        switch (firstChar) {
             case 'B':
                 return Optional.of(Alliance.Blue);
             case 'R':
@@ -130,8 +93,10 @@ public class HubTracker {
     }
 
     /**
-     * Counts up from 0 to 160 seconds as match progresses.
-     * Returns -1 if not match isn't running or if in between auto and teleop
+     * Converts the Driver Station's count-down match time into time since the start of the match.
+     *
+     * @return seconds since the match started (0 to 160), or a negative number when the match isn't running
+     *         or is between auto and teleop
      */
     public static double getMatchTime() {
         if (DriverStation.isAutonomous()) {
@@ -145,16 +110,15 @@ public class HubTracker {
     }
 
     /**
-     * Represents an alliance shift.<br>
-     * <h4>Values:</h4>
+     * A part of the match. Times are seconds since the match started.
      * <ul>
-     * <li>{@link Shift#AUTO}</li> (0-20 sec)
-     * <li>{@link Shift#TRANSITION}</li> (20-30 sec)
-     * <li>{@link Shift#INACTIVE_1}</li> (30-55 sec)
-     * <li>{@link Shift#ACTIVE_1}</li> (55-80 sec)
-     * <li>{@link Shift#INACTIVE_2}</li> (80-105 sec)
-     * <li>{@link Shift#ACTIVE_2}</li> (105-130 sec)
-     * <li>{@link Shift#ENDGAME}</li> (130-160 sec)
+     * <li>{@link #AUTO} 0-20</li>
+     * <li>{@link #TRANSITION} 20-30</li>
+     * <li>{@link #INACTIVE_1} 30-55</li>
+     * <li>{@link #ACTIVE_1} 55-80</li>
+     * <li>{@link #INACTIVE_2} 80-105</li>
+     * <li>{@link #ACTIVE_2} 105-130</li>
+     * <li>{@link #ENDGAME} 130-160</li>
      * </ul>
      */
     public enum Shift {
@@ -164,19 +128,25 @@ public class HubTracker {
         ACTIVE_1(55, 80, ActiveType.AUTO_WINNER),
         INACTIVE_2(80, 105, ActiveType.AUTO_LOSER),
         ACTIVE_2(105, 130, ActiveType.AUTO_WINNER),
-        ENDGAME(130, 160, ActiveType.BOTH); //TODO: Return to SHIFTs
+        ENDGAME(130, 160, ActiveType.BOTH);
 
         final int startTime;
         final int endTime;
         final ActiveType activeType;
 
-        private Shift(int startTime, int endTime, ActiveType activeType) {
+        /**
+         * @param startTime  when the shift starts (seconds since the match started)
+         * @param endTime    when the shift ends (seconds since the match started)
+         * @param activeType whose hub is active during the shift
+         */
+        Shift(int startTime, int endTime, ActiveType activeType) {
             this.startTime = startTime;
             this.endTime = endTime;
             this.activeType = activeType;
         }
     }
 
+    /** Whose hub is active during a shift. */
     private enum ActiveType {
         BOTH,
         AUTO_WINNER,

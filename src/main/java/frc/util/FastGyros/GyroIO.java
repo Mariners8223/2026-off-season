@@ -1,10 +1,15 @@
 package frc.util.FastGyros;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.util.sendable.Sendable;
 import org.littletonrobotics.junction.AutoLog;
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.util.sendable.Sendable;
+
+/**
+ * A gyro that is read once per loop and logged with AdvantageKit (under "Gyro").
+ * Subclasses fill {@link #inputs} in {@link #updateInputs()}; every getter returns the value from the last update.
+ */
 public abstract class GyroIO implements Sendable {
 
     protected final GyroIOInputsAutoLogged inputs = new GyroIOInputsAutoLogged();
@@ -20,74 +25,68 @@ public abstract class GyroIO implements Sendable {
         public double accelerationY = 0;
     }
 
-    /**
-     * Updates the gyro's data
-     * This should be called periodically
-     */
-    public void update(){
+    /** Reads the gyro and logs the inputs. Call once per loop. */
+    public void update() {
         updateInputs();
         Logger.processInputs("Gyro", inputs);
     }
 
-    /**
-     * Updates the gyro's data
-     * This should be called periodically
-     * in this function update the inputs
-     */
+    /** Reads the gyro hardware (or simulation) into {@link #inputs}. */
     protected abstract void updateInputs();
 
     /**
-     * gets the rotation 2d of the gyro (around the z axis)
-     * @return the rotation 2d of the gyro (left is positive)
+     * Gets the heading around the z axis.
+     *
+     * @return the raw gyro rotation (counter-clockwise / left is positive)
      */
     public abstract Rotation2d getRotation2d();
 
     /**
-     * gets the angle of the gyro in degrees
-     * this angle is continuous and can be greater than 360 or less than 0
-     * @return the angle of the gyro in degrees (right is positive)
+     * Gets the continuous yaw angle (can go past 360 or below 0).
+     *
+     * @return the yaw in degrees (clockwise / right is positive)
      */
     public abstract double getYaw();
 
     /**
-     * gets the rate of change of the angle of the gyro in degrees per second
-     * @return the rate of change of the angle of the gyro in degrees per second (right is positive)
+     * Gets how fast the yaw angle is changing.
+     *
+     * @return the yaw rate in degrees per second (clockwise / right is positive)
      */
     public abstract double getYawRate();
 
     /**
-     * gets the pitch of the gyro in degrees
-     * this angle is between -90 and 90
-     * @return the pitch of the gyro in degrees (up is positive)
+     * Gets the pitch (nose up / down).
+     *
+     * @return the pitch in degrees, -90 to 90 (up is positive)
      */
     public abstract double getPitch();
 
     /**
-     * gets the roll of the gyro in degrees
-     * this angle is between -180 and 180
-     * @return the roll of the gyro in degrees (right is positive)
+     * Gets the roll (side to side tilt).
+     *
+     * @return the roll in degrees, -180 to 180 (right is positive)
      */
     public abstract double getRoll();
 
     /**
-     * gets the acceleration of the gyro in the x direction in m/s^2
-     * the value is gyro relative and not field relative
-     * be careful with this value, it is not always accurate (depends on the gyro's location)
-     * @return the acceleration of the gyro in the x direction in m/s^2 (forward is positive)
+     * Gets the forward acceleration measured by the gyro (robot relative, includes gravity when tilted).
+     *
+     * @return the x acceleration in m/s^2 (forward is positive)
      */
     public abstract double getAccelerationX();
 
     /**
-     * gets the acceleration of the gyro in the y direction in m/s^2
-     * the value is gyro relative and not field relative
-     * be careful with this value, it is not always accurate (depends on the gyro's location)
-     * @return the acceleration of the gyro in the y direction in m/s^2 (left is positive)
+     * Gets the sideways acceleration measured by the gyro (robot relative, includes gravity when tilted).
+     *
+     * @return the y acceleration in m/s^2 (left is positive)
      */
     public abstract double getAccelerationY();
 
     /**
-     * resets the gyro's angle to the specified angle
-     * @param newAngle the angle to reset the gyro to
+     * Sets the gyro's heading.
+     *
+     * @param newAngle the heading the gyro should report from now on
      */
     public abstract void reset(Rotation2d newAngle);
 }

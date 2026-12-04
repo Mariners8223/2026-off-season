@@ -3,160 +3,128 @@ package frc.util;
 import com.pathplanner.lib.config.PIDConstants;
 
 import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
 
+/**
+ * An immutable set of PID gains plus a constant feedforward (kF), a tolerance and an integrator zone.
+ * Used to configure {@link frc.util.MarinersController.MarinersController} motors and WPILib / PathPlanner
+ * PID controllers from one place.
+ */
 public class PIDFGains {
-    private final double _kP, _kI, _kD, _kF, _tolerance, _iZone, _Period, _maxVelocity, _maxAcceleration;
+    /** Loop period (seconds) given to the PID controllers this class creates. */
+    private static final double PERIOD_SECONDS = 0.02;
 
+    private final double kP;
+    private final double kI;
+    private final double kD;
+    private final double kF;
+    private final double tolerance;
+    private final double iZone;
+
+    /**
+     * Creates gains with every value set.
+     *
+     * @param kP        proportional gain
+     * @param kI        integral gain
+     * @param kD        derivative gain
+     * @param kF        constant feedforward (output units per setpoint unit, multiplied by the setpoint)
+     * @param tolerance the error under which the controller counts as "at setpoint"
+     * @param iZone     the error above which the integral term is reset (0 = never accumulate)
+     */
     public PIDFGains(double kP, double kI, double kD, double kF, double tolerance, double iZone) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = kF;
-      this._tolerance = tolerance;
-      this._iZone = iZone;
-      this._maxAcceleration = 0;
-      this._maxVelocity = 0;
-      this._Period = 0.02;
+        this.kP = kP;
+        this.kI = kI;
+        this.kD = kD;
+        this.kF = kF;
+        this.tolerance = tolerance;
+        this.iZone = iZone;
     }
 
-    public PIDFGains(double kP, double kI, double kD, double kF, double tolerance, double iZone, double period) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = kF;
-      this._tolerance = tolerance;
-      this._iZone = iZone;
-      this._maxAcceleration = 0;
-      this._maxVelocity = 0;
-      this._Period = period;
-    }
-
+    /**
+     * Creates PID-only gains: kF = 0, iZone = 0 and an infinite tolerance (the controller is always "at setpoint").
+     *
+     * @param kP proportional gain
+     * @param kI integral gain
+     * @param kD derivative gain
+     */
     public PIDFGains(double kP, double kI, double kD) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = 0;
-      this._tolerance = Double.POSITIVE_INFINITY;
-      this._iZone = 0;
-      this._maxAcceleration = 0;
-      this._maxVelocity = 0;
-      this._Period = 0.02;
+        this(kP, kI, kD, 0, Double.POSITIVE_INFINITY, 0);
     }
 
+    /**
+     * Creates gains with a feedforward: tolerance = 0 and iZone = 0.
+     *
+     * @param kP proportional gain
+     * @param kI integral gain
+     * @param kD derivative gain
+     * @param kF constant feedforward (output units per setpoint unit, multiplied by the setpoint)
+     */
     public PIDFGains(double kP, double kI, double kD, double kF) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = kF;
-      this._tolerance = 0;
-      this._iZone = 0;
-      this._maxAcceleration = 0;
-      this._maxVelocity = 0;
-      this._Period = 0.02;
+        this(kP, kI, kD, kF, 0, 0);
     }
 
-    public PIDFGains(double kP, double kI, double kD, double maxVelocity, double maxAcceleration) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = 0;
-      this._tolerance = 0;
-      this._iZone = 0;
-      this._maxVelocity = maxVelocity;
-      this._maxAcceleration = maxAcceleration;
-      this._Period = 0.02;
-    }
-
-    public PIDFGains(double kP, double kI, double kD, double kF, double tolerance, double iZone, double maxVelocity, double maxAcceleration) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = kF;
-      this._tolerance = tolerance;
-      this._iZone = iZone;
-      this._maxVelocity = maxVelocity;
-      this._maxAcceleration = maxAcceleration;
-      this._Period = 0.02;
-    }
-
-    public PIDFGains(double kP, double kI, double kD, double kF, double tolerance, double iZone, double period, double maxVelocity, double maxAcceleration) {
-      this._kP = kP;
-      this._kI = kI;
-      this._kD = kD;
-      this._kF = kF;
-      this._tolerance = tolerance;
-      this._iZone = iZone;
-      this._maxVelocity = maxVelocity;
-      this._maxAcceleration = maxAcceleration;
-      this._Period = period;
-    }
-
-    public double getMaxVelocity() {
-      return _maxVelocity;
-    }
-
-    public double getMaxAcceleration() {
-      return _maxAcceleration;
-    }
-
+    /**
+     * Gets the integrator zone.
+     *
+     * @return the error above which the integral term is reset
+     */
     public double getIZone() {
-        return _iZone;
+        return iZone;
     }
 
+    /**
+     * Gets the proportional gain.
+     *
+     * @return kP
+     */
     public double getP() {
-      return this._kP;
+        return kP;
     }
 
+    /**
+     * Gets the integral gain.
+     *
+     * @return kI
+     */
     public double getI() {
-      return this._kI;
+        return kI;
     }
 
+    /**
+     * Gets the derivative gain.
+     *
+     * @return kD
+     */
     public double getD() {
-      return this._kD;
+        return kD;
     }
 
+    /**
+     * Gets the constant feedforward.
+     *
+     * @return kF
+     */
     public double getF() {
-      return this._kF;
+        return kF;
     }
 
-    public double getTolerance() {
-      return this._tolerance;
+    /**
+     * Converts these gains to PathPlanner's format (kF, tolerance and iZone are not used; the I-zone is infinite).
+     *
+     * @return a new PathPlanner {@link PIDConstants}
+     */
+    public PIDConstants createPIDConstants() {
+        return new PIDConstants(kP, kI, kD, Double.POSITIVE_INFINITY);
     }
 
-    public static PIDFGains fromController(PIDController controller) {
-      return new PIDFGains(controller.getP(), controller.getI(), controller.getD());
-    }
-
-    public PIDConstants createPIDConstants(){
-      return new PIDConstants(_kP, _kI, _kD, Double.POSITIVE_INFINITY);
-    }
-
+    /**
+     * Creates a WPILib PID controller with these gains, tolerance and iZone, running every 0.02 s.
+     *
+     * @return a new {@link PIDController}
+     */
     public PIDController createPIDController() {
-      var controller = new PIDController(_kP, _kI, _kD, _Period);
-      controller.setTolerance(_tolerance);
-      controller.setIZone(_iZone);
-      return controller;
+        PIDController controller = new PIDController(kP, kI, kD, PERIOD_SECONDS);
+        controller.setTolerance(tolerance);
+        controller.setIZone(iZone);
+        return controller;
     }
-
-    public ProfiledPIDController createProfiledPIDController() {
-      var controller = new ProfiledPIDController(_kP, _kI, _kD, new TrapezoidProfile.Constraints(_maxVelocity , _maxAcceleration), _Period);
-      controller.setTolerance(_tolerance);
-      controller.setIZone(_iZone);
-      return controller;
-    }
-
-    @Override
-    public boolean equals(Object gains){
-      assert gains instanceof PIDFGains;
-
-      PIDFGains pidGains = (PIDFGains)gains;
-
-      return pidGains._kF == this._kF &&
-        pidGains._kI == this._kI &&
-        pidGains._kD == pidGains._kD &&
-        pidGains._kF == this._kF &&
-        pidGains._tolerance == this._tolerance;
-    }
-  }
+}
