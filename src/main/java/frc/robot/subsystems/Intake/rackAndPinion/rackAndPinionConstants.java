@@ -14,7 +14,14 @@ public class rackAndPinionConstants {
     public static final int currentLimit = 50;
     public static final int currentThreshhold = 40;
     public static final double MAX_PINION_DUTYCYCLE = 0.34;
+    /** Full travel of the rack-and-pinion (rotations). This is the motor's soft limit, not how far it opens. */
     public static final double pinionRotation = -34;
+    /**
+     * HOW FAR THE INTAKE OPENS, as a fraction of full travel: 1.0 = all the way out (pinionRotation), 0.8 = 80%.
+     * Change this to set it permanently. To try values live, edit "/Tuning/Intake/Open Fraction" in AdvantageScope
+     * (Tuning Mode), then copy the value that works back here (the live value resets when the robot reboots).
+     */
+    public static final double OPEN_FRACTION = 1.0;
     public static final double STALL_CURRENT = 30;
     public static final double STALL_POSITION_CHANGE = 0.002; 
     public static final double STALL_TIME = 0.15;

@@ -19,8 +19,8 @@ public class slightlyOpenAndCloseIntake extends Command {
   // Called when the command is initially scheduled.
   @Override
   public void initialize() {
-    pinion.extendTo(rackAndPinionConstants.pinionRotation * 0.75);
-    pinion.extendTo(rackAndPinionConstants.pinionRotation);
+    pinion.extendTo(pinion.getOpenPosition() * 0.75);
+    pinion.extendTo(pinion.getOpenPosition());
     
   }
 

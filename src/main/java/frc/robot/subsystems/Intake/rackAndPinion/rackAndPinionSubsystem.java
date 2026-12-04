@@ -15,6 +15,7 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     rackAndPinionInputsAutoLogged rackinputs = new rackAndPinionInputsAutoLogged();
     private final TunableNumber tuningDutyCycle = new TunableNumber("RackAndPinion/DutyCycle", 0);
     private final TunableNumber tuningPosition = new TunableNumber("RackAndPinion/Position Rotations", 0);
+    private final TunableNumber openFraction = new TunableNumber("Intake/Open Fraction", rackAndPinionConstants.OPEN_FRACTION);
     private boolean isStalled = false;
     private boolean inPositionControl = false;
     private double lastMoveStartTime = 0;
@@ -28,7 +29,7 @@ public class rackAndPinionSubsystem extends SubsystemBase {
         io.resetAngleEncoder();
     }
     public void extend() {
-        if (moveTo(rackAndPinionConstants.pinionRotation)) {
+        if (moveTo(getOpenPosition())) {
             rackAndPinionConstants.currentPinionState = rackAndPinionState.OPEN;
         }
     }
@@ -53,7 +54,12 @@ public class rackAndPinionSubsystem extends SubsystemBase {
         return true;
     }
 
-    /** Where the rack-and-pinion actually is (rotations; 0 = in, pinionRotation = fully out). */
+    /** Where "open" is (rotations): OPEN_FRACTION (or its live dashboard value) of full travel. */
+    public double getOpenPosition() {
+        return MathUtil.clamp(openFraction.get(), 0, 1) * rackAndPinionConstants.pinionRotation;
+    }
+
+    /** Where the rack-and-pinion actually is (rotations; 0 = in, pinionRotation = full travel). */
     public double getPosition() {
         return rackinputs.PinionRotation;
     }
@@ -103,6 +109,11 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     public void periodic() {
         io.update(rackinputs);
         Logger.processInputs("Intake/RackAndPinion", rackinputs);
+        // Editing the open fraction live moves an open intake straight to the new spot, so it's easy to tune.
+        if (openFraction.hasChanged() && inPositionControl
+                && rackAndPinionConstants.currentPinionState == rackAndPinionState.OPEN) {
+            extend();
+        }
         // Ignore the current spike right after a new move starts (accelerating draws a lot of current),
         // otherwise a normal retract can count as a stall and stop halfway.
         boolean inStallGrace = Timer.getFPGATimestamp() - lastMoveStartTime < rackAndPinionConstants.STALL_GRACE_SECONDS;

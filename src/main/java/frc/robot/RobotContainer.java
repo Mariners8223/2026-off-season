@@ -118,9 +118,10 @@ public class RobotContainer {
 
     public static boolean ishoodopen = false;
 
-    /** Where the intake pulls back to during cycleIntakeWhileShooting (same formula the old Cycleintake used). */
-    private static final double CYCLE_HALF_POSITION = rackAndPinionConstants.pinionRotation
-            - rackAndPinionConstants.rackAndPinionCloseAmoutWhenShooting * rackAndPinionConstants.pinionRotation;
+    /** Where the intake pulls back to during cycleIntakeWhileShooting: part of the way in from the open position. */
+    private static double cycleHalfPosition() {
+        return rackAndPinion.getOpenPosition() * (1 - rackAndPinionConstants.rackAndPinionCloseAmoutWhenShooting);
+    }
 
     /** Cross (manual shot): seconds to spin up before feeding starts. */
     public static final double MANUAL_SHOT_SPINUP_SECONDS = 2.0;
@@ -251,7 +252,7 @@ public class RobotContainer {
                 Commands.repeatingSequence(
                     Commands.runOnce(rackAndPinion::extend, rackAndPinion),
                     Commands.waitSeconds(rackAndPinionConstants.CYCLE_HALF_SECONDS),
-                    Commands.runOnce(() -> rackAndPinion.extendTo(CYCLE_HALF_POSITION), rackAndPinion),
+                    Commands.runOnce(() -> rackAndPinion.extendTo(cycleHalfPosition()), rackAndPinion),
                     Commands.waitSeconds(rackAndPinionConstants.CYCLE_FULL_SECONDS)))
                 .finallyDo(() -> {
                     if (retractAfterCycling) {
