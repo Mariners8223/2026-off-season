@@ -18,6 +18,10 @@ public class rackAndPinionConstants {
     public static final double STALL_CURRENT = 30;
     public static final double STALL_POSITION_CHANGE = 0.002; 
     public static final double STALL_TIME = 0.15;
+    /** Seconds after each new move during which a current spike doesn't count as a stall. */
+    public static final double STALL_GRACE_SECONDS = 0.3;
+    /** Within this many rotations of 0 the intake counts as closed (used by the square toggle). */
+    public static final double CLOSED_TOLERANCE_ROTATIONS = 1.0;
     public static boolean isExtended = false;
     public static final double ShootTime = 5;
     public static final double rackAndPinionCloseAmoutWhenShooting = 0.5;

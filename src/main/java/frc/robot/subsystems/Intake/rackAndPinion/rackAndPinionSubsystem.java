@@ -1,6 +1,7 @@
 package frc.robot.subsystems.Intake.rackAndPinion;
 
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.util.TunableNumber;
@@ -16,7 +17,8 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     private final TunableNumber tuningPosition = new TunableNumber("RackAndPinion/Position Rotations", 0);
     private boolean isStalled = false;
     private boolean inPositionControl = false;
-    
+    private double lastMoveStartTime = 0;
+
     public rackAndPinionSubsystem() {
         io = new rackAndPinionIOReal();
         resetAngleEncoder();
@@ -46,8 +48,19 @@ public class rackAndPinionSubsystem extends SubsystemBase {
             return false;
         }
         inPositionControl = true;
+        lastMoveStartTime = Timer.getFPGATimestamp();
         io.extendTo(position);
         return true;
+    }
+
+    /** Where the rack-and-pinion actually is (rotations; 0 = in, pinionRotation = fully out). */
+    public double getPosition() {
+        return rackinputs.PinionRotation;
+    }
+
+    /** True when the intake is really in (by the encoder), not just when it was last told to go in. */
+    public boolean isClosed() {
+        return Math.abs(getPosition()) < rackAndPinionConstants.CLOSED_TOLERANCE_ROTATIONS;
     }
     public void clearStall() {
         isStalled = false;
@@ -90,11 +103,15 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     public void periodic() {
         io.update(rackinputs);
         Logger.processInputs("Intake/RackAndPinion", rackinputs);
-        if (inPositionControl && rackinputs.currentStalled && !isStalled) {
+        // Ignore the current spike right after a new move starts (accelerating draws a lot of current),
+        // otherwise a normal retract can count as a stall and stop halfway.
+        boolean inStallGrace = Timer.getFPGATimestamp() - lastMoveStartTime < rackAndPinionConstants.STALL_GRACE_SECONDS;
+        if (inPositionControl && !inStallGrace && rackinputs.currentStalled && !isStalled) {
             isStalled = true;
             stop();
         }
         Logger.recordOutput("Intake/RackAndPinion/Stalled", isStalled);
+        Logger.recordOutput("Intake/RackAndPinion/Closed", isClosed());
     }
 
     public boolean isCurrentStalled() {

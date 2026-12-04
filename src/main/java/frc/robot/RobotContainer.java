@@ -85,6 +85,8 @@ public class RobotContainer {
     public static boolean stopCyclingRequested = false;
     /** Set by square while cycling: when the cycling stops, pull the intake in instead of leaving it out. */
     public static boolean retractAfterCycling = false;
+    /** Set by square while R1 or cross is held: no intake cycling until both are released. */
+    public static boolean cyclingBlocked = false;
     public static boolean isShooting = false;
 
 
@@ -175,10 +177,10 @@ public class RobotContainer {
                 .beforeStarting(() -> intakeExtended = false)
                 .withName("Retract Intake");
  
-        // Uses where the rack-and-pinion was last sent (OPEN / HALF / CLOSE), not just the intakeExtended flag,
-        // so an intake pushed out by cycling or eject still counts as out and gets pulled back in.
+        // Uses where the rack-and-pinion really is (encoder), not where it was last sent or the intakeExtended flag,
+        // so an intake that stopped partway in, or was pushed out by cycling or eject, still gets pulled back in.
         toggleIntake = () -> Commands.runOnce(() -> {
-        if (intakeExtended || rackAndPinion.rackAndPinionState() != rackAndPinionConstants.rackAndPinionState.CLOSE) {
+        if (!rackAndPinion.isClosed()) {
             CommandScheduler.getInstance().schedule(retractIntake.get());
         } else {
             CommandScheduler.getInstance().schedule(extendIntake.get());
@@ -326,34 +328,43 @@ public class RobotContainer {
 
 
         // Hold R1: spin up, set the hood and aim right away; feed and cycle the intake only once ready to shoot.
+        // Cycling is skipped while cyclingBlocked (set by square), so the intake stays in even if
+        // readyToShoot flickers off and on again while R1 is held.
         driveController.R1().whileTrue(shoot.get());
-        driveController.R1()
-            .and(ShotReadiness::readyToShoot)
-            .whileTrue(feed.get())
-            .whileTrue(cycleIntakeWhileShooting.get());
+        Trigger r1Ready = driveController.R1().and(ShotReadiness::readyToShoot);
+        r1Ready.whileTrue(feed.get());
+        r1Ready.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
 
 
         // Hold cross = manual shot (fixed distance, the driver aims).
-        // The flywheel and hood start right away; feeding (and intake cycling) starts after a fixed
-        // MANUAL_SHOT_SPINUP_SECONDS wait instead of waiting for the flywheel RPM.
+        // The flywheel and hood start right away; feeding (and intake cycling) starts after cross has been
+        // held for MANUAL_SHOT_SPINUP_SECONDS instead of waiting for the flywheel RPM.
         // It doesn't check the pose or the robot angle, so it works even when the pose is wrong.
         driveController.cross().whileTrue(manualShoot.get());
-        driveController.cross().whileTrue(
-            Commands.waitSeconds(MANUAL_SHOT_SPINUP_SECONDS)
-                .andThen(Commands.parallel(feed.get(), cycleIntakeWhileShooting.get()))
-                .withName("Manual Shot Feed"));
+        Trigger crossSpunUp = driveController.cross().debounce(MANUAL_SHOT_SPINUP_SECONDS);
+        crossSpunUp.whileTrue(feed.get().withName("Manual Shot Feed"));
+        crossSpunUp.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
+
+        // Let cycling run again once the driver lets go of both shooting buttons.
+        driveController.R1().or(driveController.cross())
+            .onFalse(Commands.runOnce(() -> cyclingBlocked = false));
 
         driveController.triangle().whileTrue(outtake.get());
         // driveController.R3().onTrue(toggleHood.get());
         // Square: if the intake is cycling, stop cycling and pull the intake in.
         // Otherwise toggle: pull it in if it's out, push it out if it's in.
+        // If it's pulling the intake in while R1 or cross is held, block cycling until both are released
+        // so the cycle can't start again and push the intake back out.
         driveController.square().onTrue(
         Commands.runOnce(() -> {
+        boolean shootingHeld = driveController.getHID().getR1Button() || driveController.getHID().getCrossButton();
         if (isCyclingIntake) {
         retractAfterCycling = true;
         stopCyclingRequested = true;
+        if (shootingHeld) cyclingBlocked = true;
         }
         else {
+        if (shootingHeld && !rackAndPinion.isClosed()) cyclingBlocked = true;
         CommandScheduler.getInstance().schedule(toggleIntake.get());
         }
         })
