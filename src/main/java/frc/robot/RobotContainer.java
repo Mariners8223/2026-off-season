@@ -233,8 +233,9 @@ public class RobotContainer {
         manualShoot = () ->
             Commands.parallel(
                 new StartEndCommand(() -> isShooting = true, () -> isShooting = false),
-                new flyWheelCommand(flywheel, () -> Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE),
-                new openHood(hood, () -> Constants.ConstantShootingRanges.MANUAL_SHOOTING_DISTANCE)
+                // Hood and RPM come from the dashboard: "Manual Hood Percent" and "Manual Flywheel RPM".
+                Commands.runEnd(() -> flywheel.setRPM(DashboardPublisher.getManualFlywheelRPM()), flywheel::stop, flywheel),
+                Commands.runEnd(() -> hood.openToPercent(DashboardPublisher.getManualHoodPercent()), hood::close, hood)
             ).withName("Manual Shoot");
         shootWhileAuto = () -> Commands.runOnce(() -> {
             if (ShotReadiness.areBallsGoingIntoShooter()) {

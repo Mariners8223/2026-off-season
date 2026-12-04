@@ -4,6 +4,7 @@ import static edu.wpi.first.units.Units.Second;
 
 import org.littletonrobotics.conduit.ConduitApi;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
+import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
@@ -26,6 +27,25 @@ public final class DashboardPublisher {
     private static final Alert brownoutBattery = new Alert("BROWNOUT", AlertType.kError);
 
     private static LoggedDashboardChooser<String> preWarm;
+
+    /**
+     * Manual shot settings, editable on the dashboard. Read by RobotContainer.manualShoot.
+     * Top-level keys (no "/" in the name): the classic SmartDashboard app hides plain numbers inside sub-folders.
+     */
+    private static final LoggedNetworkNumber manualHoodPercent =
+            new LoggedNetworkNumber("/SmartDashboard/Manual Hood Percent", 0.0);
+    private static final LoggedNetworkNumber manualFlywheelRPM =
+            new LoggedNetworkNumber("/SmartDashboard/Manual Flywheel RPM", 2000.0);
+
+    /** Hood opening for the manual shot: 0 (closed) to 1 (fully open). */
+    public static double getManualHoodPercent() {
+        return manualHoodPercent.get();
+    }
+
+    /** Flywheel RPM for the manual shot. */
+    public static double getManualFlywheelRPM() {
+        return manualFlywheelRPM.get();
+    }
 
     /** Builds the "preWarm?" chooser. Call once from RobotContainer. */
     public static void configure() {

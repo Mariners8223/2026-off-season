@@ -73,6 +73,8 @@ public class flyWheelsubsystem extends SubsystemBase {
             Logger.recordOutput("Shooter/Flywheel/FFVolts", ffVolts);
         }
 
+        // Lead motor speed in RPM (the motor's own "velocity" log is in rotations per second).
+        Logger.recordOutput("Motors/Shooter/Lead flywheel Motor/RPM", inputs.currentRPM);
         Logger.recordOutput("Shooter/Flywheel/TargetRPM", targetRPM);
         Logger.recordOutput("Shooter/Flywheel/AtSpeed", atSpeed());
     }
