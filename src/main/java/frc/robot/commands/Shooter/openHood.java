@@ -31,7 +31,7 @@ public class openHood extends Command {
   @Override
   public void execute() {
       // Get the latest double value from the supplier every 20ms loop
-      hood.open(distanceToHubSupplier.getAsDouble(), false);
+      //hood.open(distanceToHubSupplier.getAsDouble(), false);
   }
 
   // Called once the command ends or is interrupted.

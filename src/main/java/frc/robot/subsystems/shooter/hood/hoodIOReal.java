@@ -37,8 +37,9 @@ public class hoodIOReal implements hoodIO {
         SoftwareLimitSwitchConfigs limits = new SoftwareLimitSwitchConfigs()
             .withForwardSoftLimitThreshold(hoodConstants.MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS * hoodConstants.GEAR_RATIO)
             .withForwardSoftLimitEnable(enabled)
-            .withReverseSoftLimitThreshold(0)
+            .withReverseSoftLimitThreshold(-0.05)
             .withReverseSoftLimitEnable(enabled);
+            
 
         StatusCode error = hoodMotor.getMotor().getConfigurator().apply(limits);
         if (!error.isOK()) {

@@ -29,6 +29,11 @@ public class hoodSubsystem extends SubsystemBase {
         io.resetAngleEncoder();
         targetPosition = 0;
     }
+    public void resetAngleEncoder2() {
+        io.resetAngleEncoder();
+        
+    }
+    
     public boolean isHomed() {
         return isHomed;
     }
@@ -51,6 +56,10 @@ public class hoodSubsystem extends SubsystemBase {
         } else {
             io.openToPosition(targetPosition);
         }
+    }
+    public void setPosition(double position){
+        targetPosition = position;
+        io.openToPosition(position);
     }
     public void openToPercent(double percent) {
         targetPosition = hoodConstants.MAX_ANGLE_MOVEMENT_IN_MOTOR_ROTATIONS * MathUtil.clamp(percent, 0, 1);

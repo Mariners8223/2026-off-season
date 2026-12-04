@@ -220,18 +220,25 @@ public class MarinersTalonFX extends MarinersController {
 
     @Override
     protected void setMaxMinOutputMotor(double max, double min) {
-
-        MotorOutputConfigs motorOutputConfig = config.MotorOutput;
-
-        motorOutputConfig.PeakForwardDutyCycle = max / 12;
-
-        motorOutputConfig.PeakReverseDutyCycle = -Math.abs(min / 12);
-
-        config.Voltage.PeakForwardVoltage = max;
-        config.Voltage.PeakReverseVoltage = Math.abs(min);
+        applyPeakOutputs(config, max, min);
 
         StatusCode error = motor.getConfigurator().apply(config);
         reportError("Error setting max and min output", error);
+    }
+
+    /**
+     * Writes the peak outputs into the config. The reverse peaks must be negative: the Talon clamps every
+     * output between PeakReverse and PeakForward, so a positive PeakReverseVoltage turns even a 0 V request
+     * into a forward push.
+     * @param max the max output in volts
+     * @param min the min output in volts (its sign is ignored, it is always used as a reverse limit)
+     */
+    static void applyPeakOutputs(TalonFXConfiguration config, double max, double min) {
+        config.MotorOutput.PeakForwardDutyCycle = max / 12;
+        config.MotorOutput.PeakReverseDutyCycle = -Math.abs(min / 12);
+
+        config.Voltage.PeakForwardVoltage = max;
+        config.Voltage.PeakReverseVoltage = -Math.abs(min);
     }
 
     @Override
@@ -248,6 +255,7 @@ public class MarinersTalonFX extends MarinersController {
     @Override
     public void resetMotorEncoder() {
         motor.setPosition(0);
+        
     }
 
     @Override

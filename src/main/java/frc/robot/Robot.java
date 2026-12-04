@@ -143,7 +143,7 @@ public class Robot extends LoggedRobot {
     @Override
     public void testInit() {
         CommandScheduler.getInstance().cancelAll();
-        tuningCommand = RobotContainer.getTuningCommand();
+       // tuningCommand = RobotContainer.getTuningCommand();
         CommandScheduler.getInstance().schedule(tuningCommand);
     }
 

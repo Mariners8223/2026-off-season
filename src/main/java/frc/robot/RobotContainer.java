@@ -349,7 +349,7 @@ public class RobotContainer {
         // It doesn't check the pose or the robot angle, so it works even when the pose is wrong.
         driveController.cross().whileTrue(manualShoot.get());
         Trigger crossSpunUp = driveController.cross().debounce(MANUAL_SHOT_SPINUP_SECONDS);
-        crossSpunUp.whileTrue(feed.get().withName("Manual Shot Feed"));
+        driveController.circle().whileTrue(feed.get().withName("Manual Shot Feed"));
         crossSpunUp.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
 
         // Wheels in an X while feeding (R1 once ready, cross once spun up). This only sets a flag that the
