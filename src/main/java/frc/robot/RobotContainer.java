@@ -118,9 +118,9 @@ public class RobotContainer {
 
     public static boolean ishoodopen = false;
 
-    /** Where the intake pulls back to during cycleIntakeWhileShooting: part of the way in from the open position. */
+    /** Where the intake pulls back to during cycleIntakeWhileShooting (see rackAndPinionCloseAmoutWhenShooting). */
     private static double cycleHalfPosition() {
-        return rackAndPinion.getOpenPosition() * (1 - rackAndPinionConstants.rackAndPinionCloseAmoutWhenShooting);
+        return rackAndPinion.getShootingCyclePosition();
     }
 
     /** Cross (manual shot): seconds to spin up before feeding starts. */

@@ -16,6 +16,13 @@ public class rackAndPinionSubsystem extends SubsystemBase {
     private final TunableNumber tuningDutyCycle = new TunableNumber("RackAndPinion/DutyCycle", 0);
     private final TunableNumber tuningPosition = new TunableNumber("RackAndPinion/Position Rotations", 0);
     private final TunableNumber openFraction = new TunableNumber("Intake/Open Fraction", rackAndPinionConstants.OPEN_FRACTION);
+    private final TunableNumber shootingCycleFraction =
+        new TunableNumber("Intake/Shooting Cycle Fraction", rackAndPinionConstants.rackAndPinionCloseAmoutWhenShooting);
+
+    /** Where the intake pulls back to while cycling during shooting: Shooting Cycle Fraction of the way in from open. */
+    public double getShootingCyclePosition() {
+        return getOpenPosition() * (1 - MathUtil.clamp(shootingCycleFraction.get(), 0, 1));
+    }
     private boolean isStalled = false;
     private boolean inPositionControl = false;
     private double lastMoveStartTime = 0;

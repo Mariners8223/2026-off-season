@@ -31,7 +31,13 @@ public class rackAndPinionConstants {
     public static final double CLOSED_TOLERANCE_ROTATIONS = 1.0;
     public static boolean isExtended = false;
     public static final double ShootTime = 5;
-    public static final double rackAndPinionCloseAmoutWhenShooting = 0.5;
+    /**
+     * HOW FAR THE INTAKE GOES IN WHILE SHOOTING (R1 and cross), as a fraction of how far it's open:
+     * 0.3 = it moves back and forth between fully open and 30% of the way in.
+     * Change this to set it permanently. To try values live, edit "/Tuning/Intake/Shooting Cycle Fraction"
+     * in AdvantageScope (Tuning Mode), then copy the value that works back here.
+     */
+    public static final double rackAndPinionCloseAmoutWhenShooting = 0.3;
     public static final double CYCLE_TIME_SECONDS = 0.5;
     public static final double CYCLE_HALF_SECONDS = 0.5; 
     public static final double CYCLE_FULL_SECONDS = 0.5; 
