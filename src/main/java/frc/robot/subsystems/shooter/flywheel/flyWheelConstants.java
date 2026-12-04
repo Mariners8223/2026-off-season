@@ -36,8 +36,7 @@ public class flyWheelConstants {
     }
 
     private static final double[][] SHOT_TABLE = {//DISTANCE, HOOD ANGLE, RPM
-        {1.8, 0.000, 3000},
-        {2.3, 0.000, 1000},
+        {2.3, 0.000, 2000},
         {2.8, 0.225, 1000},
         {3.3, 0.450, 1000},
         {3.8, 0.675, 1000},
