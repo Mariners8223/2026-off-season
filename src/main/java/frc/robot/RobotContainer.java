@@ -132,12 +132,13 @@ public class RobotContainer {
         vision = new Vision(driveBase::addVisionMeasurement, driveBase::getPose, driveBase::getYawRateDegPerSec,
                 driveBase::getTiltDeg, driveBase::getSecondsSinceOdometryUntrusted);
 
+        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
+
         configureCommands();
         configureNamedCommands();
         configureMechanismBindings();
-        configureDriveBindings();
-        AutoSelector.configure();
-        SysIdBindings.configure(driveController, flywheelSysId); // does nothing unless SysIdBindings.ENABLED
+        //configureDriveBindings();
+        //configureCompBindings();
     }
 
     // #region Commands
@@ -351,14 +352,12 @@ public class RobotContainer {
      * D-pad (slow fixed-direction moves).
      */
     private static void configureDriveBindings() {
-        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
         new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
                 new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
                         driveBase::removeDefaultCommand)
                         .ignoringDisable(true));
 
         driveController.PS().onTrue(driveBase.resetOnlyDirection());
-        driveController.circle().whileTrue(new RunCommand(() -> driveBase.setStatesX(), driveBase));
 
         driveController.povRight().whileTrue(new MinorAdjust(driveBase, AdjustmentDirection.RIGHT));
         driveController.povLeft().whileTrue(new MinorAdjust(driveBase, AdjustmentDirection.LEFT));
@@ -384,5 +383,13 @@ public class RobotContainer {
             return Commands.none();
         }
         return new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle);
+    }
+
+    private static void configureCompBindings(){
+        configureDriveBindings();
+        driveController.circle().whileTrue(new RunCommand(() -> driveBase.setStatesX(), driveBase));
+
+
+
     }
 }
