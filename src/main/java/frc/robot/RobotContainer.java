@@ -152,10 +152,12 @@ public class RobotContainer {
                 driveBase::getTiltDeg,
                 driveBase::getSecondsSinceOdometryUntrusted);
 
+        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
+
         configureCommands();
         configureNamedCommands();
         configureMechanismBindings();
-        configureDriveBindings();
+        //configureDriveBindings();
         AutoSelector.configure();
         DashboardPublisher.configure();
         SysIdBindings.configure(driveController, flyWheelSysID); // does nothing unless SysIdBindings.ENABLED
@@ -400,7 +402,6 @@ public class RobotContainer {
     }
 
     public static void configureDriveBindings() {
-        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
         new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
                 new StartEndCommand(() -> driveBase.setDefaultCommand(new DriveCommand(driveBase, driveController)),
                         driveBase::removeDefaultCommand)
