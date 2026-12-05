@@ -94,7 +94,11 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
 - `RobotContainer` keeps everything in `public static` fields; commands and utilities reach subsystems through it
   (`RobotContainer.driveBase`, `RobotContainer.xLockWhileShooting`, ...).
 - **Circle** is bound three times: `feed` (Manual Shot Feed), the X-lock `RunCommand`, and the flywheel SysId when
-  `SysIdBindings.ENABLED` is true. Binding order in the constructor matters.
+  `SysIdBindings.ENABLED` is true. Binding order in the constructor matters. In the comp layout
+  (`configureCompBindings()`) circle instead toggles pointing the shooter (the robot's back) at the hub
+  (`aimAtHub`).
+- **The shooter is on the robot's back.** Every aim angle in `FieldGeometry` (`shooterAngleToHub`,
+  `getShootingAngle`, `shooterAngleToAllianceZone`) points the back at the target, not the front.
 - `ShotReadiness.readyToShoot()` is called by the dashboard every loop **and** by the R1 trigger and
   `shootWhenReady`. They all share one 0.1 s debouncer.
 - `VisionConstants.VISION_ENABLED = false`. The pose then comes only from odometry, `FieldGeometry.distanceFromHub()`

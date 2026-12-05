@@ -98,7 +98,7 @@ public final class VisionConstants {
         BACK_CAMERA("Back Camera",
                 new Transform3d(
                         -0.135, -0.295, 0.525,
-                        new Rotation3d(Math.toRadians(16.4), Math.toRadians(-5.2), Math.toRadians(-165))),
+                        new Rotation3d(Math.toRadians(16.4), Math.toRadians(-5.2), Math.toRadians(-176))),
                 0.2, 0.3);
 
         /** The camera name in PhotonVision (also used in log keys). */

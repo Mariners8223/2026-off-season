@@ -47,11 +47,12 @@ are constants at the top of `RobotContainer`.
 | --- | --- |
 | Options (press) | Toggle the intake in/out (same as square in the normal layout) |
 | L1 (hold) | Intake, as in the normal layout |
-| R1 (hold) | Past our trench (`FieldGeometry.beyondTrench()`): **pass**, turning to face our alliance zone. Otherwise: flywheel and hood from the shot table for the distance to the hub (no aiming). Decided when R1 is pressed |
+| R1 (hold) | Past our trench (`FieldGeometry.beyondTrench()`): **pass**, turning so the shooter (the robot's back) faces our alliance zone. Otherwise: flywheel and hood from the shot table for the distance to the hub (no aiming). Decided when R1 is pressed |
 | L2 (hold) | Flywheel speed follows how far L2 is pressed: 0 to `L2_SHOT_MAX_RPM` (5000). Hood closed |
 | Cross (hold) | Flywheel at `FIXED_SHOT_RPM` (2500). Hood closed |
 | Square (hold) | Pass: hood fully open, flywheel at `PASS_RPM` (4000), no aiming |
 | Create (hold) | Run rollers, transfer, funnel and kicker backwards to clear a stuck ball |
+| Circle (press) | Toggle pointing the shooter at the hub (`aimAtHub`, "Aim At Hub", the same command as the `aim to hub` auto step): the left stick still drives, the robot turns so its **back** (the shooter) faces the hub, right-stick turning is ignored, R2 slows down to 10%. Press again to turn it off. An R1 pass also turns it off (it takes the drivebase) |
 
 With vision off, R1's "distance to the hub" is `MANUAL_SHOOTING_DISTANCE`, and the trench check uses the
 odometry-only pose.
@@ -63,7 +64,7 @@ Registered in `RobotContainer.configureNamedCommands()`. The names must match th
 | Name | Command | Ends by itself? |
 | --- | --- | --- |
 | `shoot to hub` | `shootWhenReady` (spin up + aim; feed once ready or after 1.5 s) | after 6 s |
-| `aim to hub` | `AimDriving` at the hub | after 0.5 s |
+| `aim to hub` | `AimDriving`: turns the robot's back (the shooter) to the hub | after 0.5 s |
 | `open intake` | `IntakeFullExtension` | after 0.6 s |
 | `intake` | same as L1 (rollers + intake wiggle + slow drive) | **never** |
 | `eject` | outtake | after 1 s |

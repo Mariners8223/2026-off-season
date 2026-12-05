@@ -327,6 +327,14 @@ public class DriveBase extends SubsystemBase {
         return angleToTarget.getRadians();
     }
 
+
+    public double getAngleToPoseFuture(Pose2d pose){
+        Rotation2d angleToTarget = new Rotation2d(
+                pose.getX() - (getPose().getX() + getChassisSpeeds().vxMetersPerSecond * 0.04),
+                pose.getY() - (getPose().getY() + getChassisSpeeds().vyMetersPerSecond * 0.04)
+        );
+        return angleToTarget.getRadians();
+    }
     /**
      * Adds a vision pose to the pose estimator.
      *

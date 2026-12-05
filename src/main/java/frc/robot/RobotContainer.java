@@ -141,11 +141,13 @@ public class RobotContainer {
     public static Supplier<Command> fixedShot;
     public static Supplier<Command> reverseFeed;
 
+    // Comp layout (circle) and autos ("aim to hub")
+    public static Supplier<Command> aimAtHub;
+
     // Autos only (configureNamedCommands)
     public static Supplier<Command> warmUpShooter;
     public static Supplier<Command> warmUpShooterForBump;
     public static Supplier<Command> warmUpShooterForTrench;
-    public static Supplier<Command> aimAtHub;
     public static Supplier<Command> shootWhenReady;
     public static Supplier<Command> startRollers;
     public static Supplier<Command> stopRollers;
@@ -320,13 +322,15 @@ public class RobotContainer {
                 spinUpThenFeed(flywheelAtRPM(() -> PASS_RPM), hoodAtPercent(PASS_HOOD_PERCENT))
                         .withName("Pass");
 
-        // R1. Past our trench: pass, facing our alliance zone. Otherwise: flywheel and hood from the shot table for
-        // the distance to the hub. Which one is decided when the command starts. The aiming runs as a proxy so that
-        // the hub shot doesn't take the drivebase (the driver keeps driving).
+        // R1. Past our trench: pass, with the shooter (the robot's back) facing our alliance zone. Otherwise:
+        // flywheel and hood from the shot table for the distance to the hub. Which one is decided when the command
+        // starts. The aiming runs as a proxy so that the hub shot doesn't take the drivebase (the driver keeps
+        // driving).
         compShot = () ->
                 Commands.either(
                         pass.get().alongWith(
-                                new AimDriving(driveBase, driveController, FieldGeometry::angleToAllianceZone).asProxy()),
+                                new AimDriving(driveBase, driveController,
+                                        FieldGeometry::shooterAngleToAllianceZone).asProxy()),
                         spinUpThenFeed(new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
                                 new OpenHood(hood, FieldGeometry::distanceFromHub)),
                         FieldGeometry::beyondTrench)
@@ -373,9 +377,10 @@ public class RobotContainer {
                 new FlywheelCommand(flywheel, () -> Constants.ShootingDistances.AUTO_TRENCH_SHOOTING_DISTANCE)
                         .withName("WarmpupshooterAutoTrench");
 
-        // "aim to hub"
+        // "aim to hub", and circle (toggle) in the comp layout. The left stick still drives; the robot turns so its
+        // back, where the shooter is, faces the hub. Never ends by itself.
         aimAtHub = () ->
-                new AimDriving(driveBase, driveController, FieldGeometry::angleToHub)
+                new AimDriving(driveBase, driveController, FieldGeometry::shooterAngleToHub)
                         .withName("Aim At Hub");
 
         // "shoot to hub". shoot, and feed once ready (or after 1.5 s at most).
@@ -527,11 +532,10 @@ public class RobotContainer {
 
     /**
      * Competition bindings: the drive bindings, options (intake toggle), L1 (intake) and the comp shots on R1, L2,
-     * cross, square and create. Meant to be used instead of configureMechanismBindings(), which binds L1, R1, cross
-     * and square too.
+     * cross, square and create, and circle (toggle pointing the shooter at the hub). Meant to be used instead of
+     * configureMechanismBindings(), which binds L1, R1, cross, square and circle too.
      */
     private static void configureCompBindings() {
-        configureDriveBindings();
         driveController.options().onTrue(intakeButton.get());
         driveController.L1().whileTrue(intakeWithSlowDrive.get());
 
@@ -539,7 +543,7 @@ public class RobotContainer {
         driveController.R1().whileTrue(compShot.get());
 
         // Hold L2: flywheel speed set by how far L2 is pressed.
-        driveController.L2().whileTrue(l2Shot.get());
+        //driveController.L2().whileTrue(l2Shot.get());
 
         // Hold cross: fixed-speed shot.
         driveController.cross().whileTrue(fixedShot.get());
@@ -549,5 +553,10 @@ public class RobotContainer {
 
         // Hold create: run the feed backwards to clear a stuck ball.
         driveController.create().whileTrue(reverseFeed.get());
+
+        // Press circle: turn on pointing the shooter (the robot's back) at the hub. The left stick still drives, right
+        // stick turning is ignored. Press again to go back to normal driving. A pass on R1 also takes the drivebase,
+        // which turns it off.
+        driveController.circle().toggleOnTrue(aimAtHub.get());
     }
 }

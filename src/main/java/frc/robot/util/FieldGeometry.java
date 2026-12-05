@@ -2,6 +2,7 @@ package frc.robot.util;
 
 import com.pathplanner.lib.util.FlippingUtil;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
@@ -52,22 +53,34 @@ public final class FieldGeometry {
         return RobotContainer.driveBase.getAngleToPose(hubPose());
     }
 
+    private static double angleToHubFuture(){
+        return RobotContainer.driveBase.getAngleToPoseFuture(hubPose());
+    }
+
+    /**
+     * Gets the field angle that points the robot's back, where the shooter is, at the hub.
+     *
+     * @return the angle (radians, -pi to pi)
+     */
+    public static double shooterAngleToHub() {
+        return MathUtil.angleModulus(angleToHubFuture() + Math.PI);
+    }
+
     // #endregion
 
     // #region Shooting
 
     /**
-     * Gets the angle the robot should face to shoot: at the hub inside the alliance zone, otherwise halfway between
-     * the hub and the nearest trench.
+     * Gets the angle the robot should face to shoot. The shooter is on the robot's back, so this points the back at
+     * the hub inside the alliance zone, otherwise halfway between the hub and the nearest trench.
      *
-     * @return the field angle (radians)
+     * @return the field angle (radians, -pi to pi)
      */
     public static double getShootingAngle() {
-        if (inAllianceZone()) {
-            return angleToHub();
-        } else {
-            return (getAngleToNearestTrench() + angleToHub()) / 2;
-        }
+        double targetAngle = inAllianceZone()
+                ? angleToHub()
+                : (getAngleToNearestTrench() + angleToHub()) / 2;
+        return MathUtil.angleModulus(targetAngle + Math.PI);
     }
 
     /**
@@ -84,13 +97,13 @@ public final class FieldGeometry {
     }
 
     /**
-     * Gets the field angle that points the robot's front at our alliance zone, straight toward our driver station
-     * wall (used to pass balls home from the neutral zone).
+     * Gets the field angle that points the robot's back, where the shooter is, at our alliance zone, straight toward
+     * our driver station wall (used to pass balls home from the neutral zone).
      *
-     * @return the field angle (radians): pi on the blue alliance, 0 on red
+     * @return the field angle (radians): 0 on the blue alliance, pi on red
      */
-    public static double angleToAllianceZone() {
-        return Robot.isRedAlliance ? 0 : Math.PI;
+    public static double shooterAngleToAllianceZone() {
+        return Robot.isRedAlliance ? Math.PI : 0;
     }
 
     // #endregion
