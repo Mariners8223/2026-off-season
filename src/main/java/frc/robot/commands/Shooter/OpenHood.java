@@ -25,7 +25,7 @@ public class OpenHood extends Command {
     /** Opens the hood for the current distance. */
     @Override
     public void execute() {
-        hood.open(distanceToHub.getAsDouble(), false);
+        hood.open(distanceToHub.getAsDouble());
     }
 
     /**
@@ -35,6 +35,6 @@ public class OpenHood extends Command {
      */
     @Override
     public void end(boolean interrupted) {
-        hood.open(0, true);
+        hood.close();
     }
 }

@@ -76,19 +76,13 @@ public class HoodSubsystem extends SubsystemBase {
     }
 
     /**
-     * Opens the hood to the angle from the shot table for this distance, or closes it.
-     * The target used by {@link #atAngle()} is always set from the distance, even when closing.
+     * Opens the hood to the angle from the shot table for this distance.
      *
      * @param distanceToHub distance from the robot to the hub (meters)
-     * @param shouldClose   true to close the hood instead of opening it
      */
-    public void open(double distanceToHub, boolean shouldClose) {
+    public void open(double distanceToHub) {
         targetPosition = HoodConstants.MAX_OPEN_HOOD_ROTATIONS * FlywheelConstants.getHoodPercent(distanceToHub);
-        if (shouldClose) {
-            io.openToPosition(0);
-        } else {
-            io.openToPosition(targetPosition);
-        }
+        io.openToPosition(targetPosition);
     }
 
     /**

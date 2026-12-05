@@ -1,6 +1,8 @@
 package frc.util.MarinersController;
 
+import java.util.HashMap;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 
@@ -152,6 +154,18 @@ public abstract class MarinersController {
 
     /** Motor name, used in log keys ("Motors/&lt;name&gt;") and error messages. */
     public final String name;
+
+    /** A dashboard alert waiting to be shown. */
+    private record PendingAlert(String text, Alert.AlertType type) {}
+
+    /**
+     * Alerts reported since the last {@link #publishAlerts()}. Filled from any thread: errors are often reported from
+     * the motors' Notifier threads.
+     */
+    private static final ConcurrentLinkedQueue<PendingAlert> pendingAlerts = new ConcurrentLinkedQueue<>();
+
+    /** Every alert shown so far, by its text (main thread only). */
+    private static final HashMap<String, Alert> shownAlerts = new HashMap<>();
 
     /** Where the closed-loop control is calculated. */
     protected final ControllerLocation location;
@@ -664,8 +678,7 @@ public abstract class MarinersController {
     }
 
     /**
-     * Reports an error to the Driver Station. It also creates a dashboard alert, but the alert is closed right away
-     * (try-with-resources), so in practice only the Driver Station message is seen.
+     * Reports an error to the Driver Station and queues a dashboard error alert for it (see {@link #publishAlerts()}).
      *
      * @param message what failed (for example "Error setting current limits")
      * @param error   the error code
@@ -674,14 +687,12 @@ public abstract class MarinersController {
         String send = message + " for " + name + " motor with errorCode: " + error;
 
         DriverStation.reportError(send, false);
-
-        try (Alert alert = new Alert(send, Alert.AlertType.kError)) {
-            alert.set(true);
-        }
+        pendingAlerts.add(new PendingAlert(send, Alert.AlertType.kError));
     }
 
     /**
-     * Reports a warning to the Driver Station (the dashboard alert is closed right away, like in reportError).
+     * Reports a warning to the Driver Station and queues a dashboard warning alert for it (see
+     * {@link #publishAlerts()}).
      *
      * @param message the warning
      */
@@ -689,9 +700,20 @@ public abstract class MarinersController {
         String send = message + " for " + name;
 
         DriverStation.reportWarning(send, false);
+        pendingAlerts.add(new PendingAlert(send, Alert.AlertType.kWarning));
+    }
 
-        try (Alert alert = new Alert(send, Alert.AlertType.kWarning)) {
-            alert.set(true);
+    /**
+     * Shows the errors and warnings reported since the last call as dashboard alerts. Each different message gets
+     * one alert, which stays on until the code restarts (so a short CAN glitch is still visible afterwards).
+     * Called every loop by {@link ControllerMaster#periodic()}, on the main thread, because WPILib alerts are not
+     * thread-safe.
+     */
+    static void publishAlerts() {
+        PendingAlert pending;
+        while ((pending = pendingAlerts.poll()) != null) {
+            Alert.AlertType type = pending.type();
+            shownAlerts.computeIfAbsent(pending.text(), text -> new Alert(text, type)).set(true);
         }
     }
 

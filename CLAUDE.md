@@ -15,7 +15,8 @@ More detail lives in `docs/`:
 
 ## Build, test, run
 
-There is no `java` on PATH; use the JDK that WPILib installs. There is no Python on this machine either.
+There is no `java` on PATH; use the JDK that WPILib installs. `python` on PATH is only the Microsoft Store stub,
+so don't rely on Python in scripts.
 
 ```bash
 # Git Bash
@@ -100,6 +101,12 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   returns `MANUAL_SHOOTING_DISTANCE`, and shoot doesn't aim (`aimWhileShooting()` is `Commands.none()`).
 - `DriveCommand.slowSpeed()` / `fullSpeed()` change **static** top speeds. The "intake" command uses them, and
   every new `DriveCommand` resets them to full speed.
+- **PathPlanner groups**: a named command that never ends (`intake`, `warm up shooter bump`, anything without a
+  timeout) must go in a `deadline` group with the path first, never in `parallel` (it would never end). A `race`
+  ends when its first command ends, so racing a path against a short command cuts the path. `docs/CONTROLS.md`
+  says which named commands end by themselves.
+- `warm up shooter` sets the flywheel speed and ends right away; the flywheel keeps spinning until a shot's
+  `FlywheelCommand` ends, and `Robot.autonomousExit()` stops it.
 - Test mode only cancels all commands. The old tuning command was removed; tune through `TunableNumber`s
   in AdvantageScope instead.
 - Windows + Git Bash: very long heredoc commands are refused. Write the file with the editor tool instead.

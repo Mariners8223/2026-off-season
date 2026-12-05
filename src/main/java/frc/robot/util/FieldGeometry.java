@@ -87,20 +87,17 @@ public final class FieldGeometry {
     // #region Trenches
 
     /**
-     * Gets the closer of our two trenches (the "left" ones on red, the "right" ones on blue; not flipped).
+     * Gets the closer of our two trenches: the ones on the neutral-zone side of our hub.
      *
-     * @return the nearest trench pose
+     * @return the nearest trench pose, flipped for the red alliance
      */
     public static Pose2d nearestTrench() {
-        Pose2d upTrench;
-        Pose2d downTrench;
+        Pose2d upTrench = Constants.TrenchLocations.UP_TRENCH;
+        Pose2d downTrench = Constants.TrenchLocations.DOWN_TRENCH;
 
         if (Robot.isRedAlliance) {
-            upTrench = Constants.TrenchLocations.UP_LEFT_TRENCH;
-            downTrench = Constants.TrenchLocations.DOWN_LEFT_TRENCH;
-        } else {
-            upTrench = Constants.TrenchLocations.UP_RIGHT_TRENCH;
-            downTrench = Constants.TrenchLocations.DOWN_RIGHT_TRENCH;
+            upTrench = FlippingUtil.flipFieldPose(upTrench);
+            downTrench = FlippingUtil.flipFieldPose(downTrench);
         }
         Translation2d robot = RobotContainer.driveBase.getPose().getTranslation();
         double distanceToUp = robot.getDistance(upTrench.getTranslation());

@@ -56,15 +56,15 @@ public class MarinersSparkBase extends MarinersController {
         super.setMeasurements(
                 new MarinersMeasurements(
                         encoder::getPosition,
-                        () -> encoder.getVelocity() / 60,
+                        encoder::getVelocity, // rotations per second (see configSparkBase)
                         gearRatio
                 )
         );
     }
 
     /**
-     * Sets the control frame period (from the controller rate), the status frame periods and 12 V voltage
-     * compensation, and resets the safe parameters.
+     * Sets the control frame period (from the controller rate), the status frame periods, 12 V voltage compensation
+     * and velocity in rotations per second, and resets the safe parameters.
      *
      * @param sparkBase the Spark to configure
      */
@@ -83,6 +83,10 @@ public class MarinersSparkBase extends MarinersController {
                 .motorTemperaturePeriodMs(MOTOR_TEMPERATURE_PERIOD_MS);
 
         config.voltageCompensation(12);
+
+        // The Spark measures velocity in RPM by default. Rotations per second, like the rest of this library, makes
+        // the velocity readings, the MOTOR-mode velocity setpoints and the PID gains all use the same unit.
+        config.encoder.velocityConversionFactor(1.0 / 60);
 
         // The config is applied twice; only the first call's error is reported.
         REVLibError error = sparkBase.configure(config, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);

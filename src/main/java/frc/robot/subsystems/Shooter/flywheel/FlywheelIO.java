@@ -8,8 +8,6 @@ public interface FlywheelIO {
     @AutoLog
     class FlywheelInputs {
         double currentRPM;
-        /** Never set (always logs 0). */
-        double distanceToHub;
         /** Lead motor stator current (amps, absolute value). */
         double current;
     }

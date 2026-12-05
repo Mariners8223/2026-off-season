@@ -22,7 +22,7 @@ While the "intake" command runs, the top speed drops to 63% (`DriveCommand.slowS
 
 | Input | What it does |
 | --- | --- |
-| L1 (hold) | Intake: rollers forward (they unjam themselves on a stall), intake slide out, drive slower |
+| L1 (hold) | Intake: rollers forward (they unjam themselves on a stall), intake slide rocks between 75% and fully open (`SlightlyOpenAndCloseIntake`), drive slower. Released: the slide stays open |
 | R1 (hold) | Shoot: flywheel + hood for the distance to the hub, aim (vision on only). Once `readyToShoot`: feed (transfer + kicker + rollers) and cycle the intake |
 | Cross (hold) | Manual shot: flywheel RPM and hood from the dashboard ("Manual Flywheel RPM", "Manual Hood Percent"). Intake cycling starts after 2 s held. No aiming, no pose check |
 | Circle (hold) | Feed ("Manual Shot Feed"), used with cross. Also X-locks the wheels |
@@ -38,19 +38,22 @@ Automatic: when the robot is enabled and the hood isn't homed, `HomeHood` runs o
 
 Registered in `RobotContainer.configureNamedCommands()`. The names must match the `.auto` / `.path` files exactly.
 
-| Name | Command |
-| --- | --- |
-| `shoot to hub` | `shootWhenReady` (spin up + aim; feed once ready or after 1.5 s), 6 s timeout |
-| `aim to hub` | `AimDriving` at the hub, 0.5 s timeout |
-| `open intake` | `IntakeFullExtension`, 0.6 s timeout |
-| `intake` | same as L1 (rollers + intake slide + slow drive) |
-| `eject` | outtake, 1 s timeout |
-| `warm up shooter bump` | flywheel spun up for 3 m (`AUTO_BUMP_SHOOTING_DISTANCE`) |
-| `warm up shooter trench` | flywheel spun up for 7 m (`AUTO_TRENCH_SHOOTING_DISTANCE`) |
-| `start rollers` | rollers on at `RollerConstants.DUTY_CYCLE` (stays on) |
-| `stop rollers` | rollers off |
+| Name | Command | Ends by itself? |
+| --- | --- | --- |
+| `shoot to hub` | `shootWhenReady` (spin up + aim; feed once ready or after 1.5 s) | after 6 s |
+| `aim to hub` | `AimDriving` at the hub | after 0.5 s |
+| `open intake` | `IntakeFullExtension` | after 0.6 s |
+| `intake` | same as L1 (rollers + intake wiggle + slow drive) | **never** |
+| `eject` | outtake | after 1 s |
+| `warm up shooter` | sets the flywheel to the RPM for the current distance and ends; the flywheel keeps spinning until the shot | instantly |
+| `warm up shooter bump` | flywheel held at the RPM for 3 m (`AUTO_BUMP_SHOOTING_DISTANCE`) | **never** |
+| `warm up shooter trench` | flywheel held at the RPM for 7 m (`AUTO_TRENCH_SHOOTING_DISTANCE`) | **never** |
+| `start rollers` | rollers on at `RollerConstants.DUTY_CYCLE` (they stay on) | instantly |
+| `stop rollers` | rollers off | instantly |
 
-The autos also use **`warm up shooter`**, which is not registered (see `KNOWN_ISSUES.md`).
+**Building autos:** a command that never ends must go in a **deadline** group (the path first, so the path decides
+when the step ends) or a **race**, never a **parallel** group, which waits for every command and so never ends.
+A race ends as soon as any of its commands ends, so a race with `eject` stops the path after 1 s.
 
 ## Dashboard
 

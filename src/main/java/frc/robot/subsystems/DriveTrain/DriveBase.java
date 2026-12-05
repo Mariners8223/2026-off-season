@@ -90,7 +90,7 @@ public class DriveBase extends SubsystemBase {
     /** Logged under "DriveBase". */
     @AutoLog
     public static class DriveBaseInputs {
-        /** The last requested robot-relative speeds (m/s, m/s, rad/s). */
+        /** The last requested robot-relative speeds (m/s, m/s, rad/s), logged in the next periodic(). */
         protected double XspeedInput = 0;
         protected double YspeedInput = 0;
         protected double rotationSpeedInput = 0;
@@ -373,7 +373,6 @@ public class DriveBase extends SubsystemBase {
         inputs.XspeedInput = chassisSpeeds.vxMetersPerSecond;
         inputs.YspeedInput = chassisSpeeds.vyMetersPerSecond;
         inputs.rotationSpeedInput = chassisSpeeds.omegaRadiansPerSecond;
-        Logger.processInputs(getName(), inputs);
     }
 
     /**
@@ -395,7 +394,6 @@ public class DriveBase extends SubsystemBase {
         inputs.XspeedInput = chassisSpeeds.vxMetersPerSecond;
         inputs.YspeedInput = chassisSpeeds.vyMetersPerSecond;
         inputs.rotationSpeedInput = chassisSpeeds.omegaRadiansPerSecond;
-        Logger.processInputs(getName(), inputs);
     }
 
     /**

@@ -53,7 +53,7 @@ The `@AutoLog` inputs classes kept their names (`FlywheelInputs`, `HoodIOInputs`
 | `RobotContainer` | `warmpupshooterAutoBump`, `warmpupshooterAutoTrench` | `warmUpShooterForBump`, `warmUpShooterForTrench` (command names unchanged) |
 | `Constants` | `SHOOTING_ANGLE_TOLERANCE` | `SHOOTING_ANGLE_TOLERANCE_DEG` |
 | `Constants` | `ConstantShootingRanges` | `ShootingDistances` |
-| `Constants.TrenchLocations` | `upRightTrench`, ... | `UP_RIGHT_TRENCH`, ... |
+| `Constants.TrenchLocations` | `upRightTrench`, `downRightTrench` (`upLeftTrench`, `downLeftTrench`) | `UP_TRENCH`, `DOWN_TRENCH` (the "left" ones were deleted on 2026-12-05, when red started using the flipped blue ones) |
 | `DriveBaseConstants` | `DISTANCE_BETWEEN_WHEELS_HORIZONTAL` / `_VERTICAL` | `WHEELBASE_METERS` / `TRACK_WIDTH_METERS` |
 | `VisionConstants` | `maxHeightDeviation`, `maxSingleAmbiguity`, `poseConfidentTimeSec`, ... | `MAX_HEIGHT_DEVIATION_METERS`, `MAX_SINGLE_AMBIGUITY`, `POSE_CONFIDENT_TIME_SECONDS`, ... |
 | `VisionConstants.CameraConstants` | `POINTING_OUT_CAMERA`, `XYstdFactor` | `RIGHT_CAMERA`, `xyStdFactor` (camera name string unchanged) |

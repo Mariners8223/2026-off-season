@@ -51,11 +51,15 @@ public enum DevBotConstants {
     /** Velocity and acceleration limits for the steer motor (set on the motor, but steering uses plain Position). */
     public static final TrapezoidProfile.Constraints STEER_CONSTRAINTS = new TrapezoidProfile.Constraints(20, 25);
 
+    /**
+     * The module as PathPlanner sees it: one Kraken X60 drive motor per module. (A Kraken X60's free speed through
+     * DRIVE_GEAR_RATIO on this wheel is the 4.7 m/s above; a Falcon 500 would give 5.0 m/s.)
+     */
     public static final ModuleConfig MODULE_CONFIG = new ModuleConfig(
             WHEEL_RADIUS_METERS,
             MAX_WHEEL_LINEAR_VELOCITY,
             0.9,
-            DCMotor.getFalcon500(2),
+            DCMotor.getKrakenX60(1),
             DRIVE_GEAR_RATIO,
             DRIVE_MOTOR_CURRENT_LIMIT,
             1);

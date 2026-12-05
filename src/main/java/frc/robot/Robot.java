@@ -44,7 +44,7 @@ public class Robot extends LoggedRobot {
      * writes a "_sim" log), then creates RobotContainer and the dashboard widgets.
      */
     public Robot() {
-        Logger.recordMetadata("ProjectName", "MyProject");
+        Logger.recordMetadata("ProjectName", "BASE");
 
         if (isReal()) {
             Logger.addDataReceiver(new WPILOGWriter());
@@ -143,10 +143,14 @@ public class Robot extends LoggedRobot {
         }
     }
 
-    /** Switches the dashboard back to the teleop tab. */
+    /**
+     * Switches the dashboard back to the teleop tab and stops the flywheel, in case the auto's "warm up shooter" left it
+     * spinning (it would otherwise spin back up when teleop is enabled).
+     */
     @Override
     public void autonomousExit() {
         Elastic.selectTab(0);
+        RobotContainer.flywheel.stop();
     }
 
     /** Clears the auto path preview and cancels the auto. */

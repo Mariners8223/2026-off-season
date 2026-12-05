@@ -57,13 +57,14 @@ public final class Constants {
         public static final double BLUE_ALLIANCE_ZONE_X = 4;
     }
 
-    /** The four trench positions. "Up" is the high-y side of the field. */
+    /**
+     * Our two trenches on the blue side: the neutral-zone ends, next to the blue hub (flip them for red).
+     * "Up" is the high-y side of the field.
+     */
     public static final class TrenchLocations {
         private TrenchLocations() {}
 
-        public static final Pose2d UP_RIGHT_TRENCH = new Pose2d(5.825, 7.341, new Rotation2d());
-        public static final Pose2d UP_LEFT_TRENCH = new Pose2d(3.573, 7.341, new Rotation2d());
-        public static final Pose2d DOWN_RIGHT_TRENCH = new Pose2d(5.760, 0.652, new Rotation2d());
-        public static final Pose2d DOWN_LEFT_TRENCH = new Pose2d(3.560, 0.652, new Rotation2d());
+        public static final Pose2d UP_TRENCH = new Pose2d(5.825, 7.341, new Rotation2d());
+        public static final Pose2d DOWN_TRENCH = new Pose2d(5.760, 0.652, new Rotation2d());
     }
 }

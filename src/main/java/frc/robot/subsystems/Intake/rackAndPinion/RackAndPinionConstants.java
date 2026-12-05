@@ -38,6 +38,15 @@ public final class RackAndPinionConstants {
     /** While cycling during shooting: the wait after pulling in. */
     public static final double CYCLE_PULLED_IN_HOLD_SECONDS = 0.5;
 
+    /**
+     * While intaking (SlightlyOpenAndCloseIntake): the intake rocks between fully open and this fraction of open
+     * (0.75 = 75% of the way out).
+     */
+    public static final double INTAKE_WIGGLE_FRACTION = 0.75;
+
+    /** While intaking: the time each of the two wiggle moves gets before the next one is sent. */
+    public static final double INTAKE_WIGGLE_HOLD_SECONDS = 0.5;
+
     /** Within this many rotations of 0 the intake counts as closed (used by the square toggle). */
     public static final double CLOSED_TOLERANCE_ROTATIONS = 1.0;
 

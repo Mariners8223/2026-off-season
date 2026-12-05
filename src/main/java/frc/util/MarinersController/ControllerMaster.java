@@ -61,11 +61,12 @@ public class ControllerMaster extends SubsystemBase {
         return runningHz;
     }
 
-    /** Logs every motor (and stops them while disabled). Runs every robot loop. */
+    /** Logs every motor (and stops them while disabled) and shows new motor error alerts. Runs every robot loop. */
     @Override
     public void periodic() {
         for (MarinersController controller : controllers) {
             controller.update();
         }
+        MarinersController.publishAlerts();
     }
 }

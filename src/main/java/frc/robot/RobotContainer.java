@@ -34,6 +34,7 @@ import frc.robot.subsystems.Intake.rackAndPinion.SlightlyOpenAndCloseIntake;
 import frc.robot.subsystems.Intake.transfer.TransferOn;
 import frc.robot.subsystems.Intake.transfer.TransferReverse;
 import frc.robot.subsystems.Intake.transfer.TransferSubsystem;
+import frc.robot.subsystems.Shooter.flywheel.FlywheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.FlywheelSubsystem;
 import frc.robot.subsystems.Shooter.flywheel.FlywheelSysId;
 import frc.robot.subsystems.Shooter.hood.HoodSubsystem;
@@ -107,6 +108,7 @@ public class RobotContainer {
     public static Supplier<Command> manualShoot;
     public static Supplier<Command> feed;
     public static Supplier<Command> cycleIntakeWhileShooting;
+    public static Supplier<Command> warmUpShooter;
     public static Supplier<Command> warmUpShooterForBump;
     public static Supplier<Command> warmUpShooterForTrench;
     public static Supplier<Command> aimAtHub;
@@ -237,6 +239,14 @@ public class RobotContainer {
                         })
                         .withName("cycleIntakeWhileShooting");
 
+        // Sets the flywheel speed for the current distance and ends right away, so an auto can run it next to a path
+        // in a "parallel" group or from an event marker. It doesn't claim the flywheel, so it never interrupts a shot.
+        // The flywheel keeps that speed until the shot's FlywheelCommand takes over (and stops it when it ends);
+        // Robot.autonomousExit() stops it if auto ends first.
+        warmUpShooter = () ->
+                Commands.runOnce(() -> flywheel.setRPM(FlywheelConstants.getRPM(FieldGeometry.distanceFromHub())))
+                        .withName("Warm Up Shooter");
+
         warmUpShooterForBump = () ->
                 new FlywheelCommand(flywheel, () -> Constants.ShootingDistances.AUTO_BUMP_SHOOTING_DISTANCE)
                         .withName("WarmpupshooterAutoBump");
@@ -272,6 +282,7 @@ public class RobotContainer {
         NamedCommands.registerCommand("open intake", extendIntake.get().withTimeout(0.6));
         NamedCommands.registerCommand("intake", intakeWithSlowDrive.get());
         NamedCommands.registerCommand("eject", outtake.get().withTimeout(1));
+        NamedCommands.registerCommand("warm up shooter", warmUpShooter.get());
         NamedCommands.registerCommand("warm up shooter bump", warmUpShooterForBump.get());
         NamedCommands.registerCommand("warm up shooter trench", warmUpShooterForTrench.get());
         NamedCommands.registerCommand("start rollers", startRollers.get());

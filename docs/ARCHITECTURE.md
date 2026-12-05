@@ -55,16 +55,18 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
 - `MarinersTalonFX`, `MarinersSparkBase` (Spark Max / Flex) and `MarinersSimMotor` extend `MarinersController`.
 - **Units**: every position / velocity is the motor reading **divided by the gear ratio** (`MarinersMeasurements`),
   so mechanism rotations and rotations per second. Pass the gear ratio in the constructor, or set
-  `setMeasurements(...)`.
+  `setMeasurements(...)`. Sparks are configured to measure velocity in rotations per second (not REV's default
+  RPM), so MOTOR-mode velocity setpoints and gains use the same unit as on a TalonFX.
 - **ControllerLocation.RIO**: the PID + feedforward + static friction are calculated on the roboRIO and sent as
   volts. **MOTOR**: the setpoint and feedforward are sent to the controller's own PID (less CAN traffic).
 - `setReference(value, mode)` / `setReference(value, mode, feedForward)`; profiled modes run a WPILib
   `TrapezoidProfile` (`setProfile(constraints)`).
 - `setMotorAsFollower(leader, inverted)`, `setCurrentLimits(...)`, `enableSoftLimits(...)`,
   `enablePositionWrapping(...)`, `setPIDF(gains)`, `setStaticFeedForward(volts)`.
-- `ControllerMaster` is a singleton created by the first motor: it starts each motor's Notifier and logs every
-  motor each loop.
-- `reportError` / `reportWarning` print to the Driver Station.
+- `ControllerMaster` is a singleton created by the first motor: it starts each motor's Notifier, logs every
+  motor each loop, and shows queued motor errors as dashboard alerts.
+- `reportError` / `reportWarning` print to the Driver Station and queue a dashboard alert (shown from the main
+  loop, because they are often called from a Notifier thread). An alert stays on until the code restarts.
 
 ## Utilities
 

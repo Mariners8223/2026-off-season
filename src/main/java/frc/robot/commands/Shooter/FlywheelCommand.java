@@ -2,6 +2,8 @@ package frc.robot.commands.Shooter;
 
 import java.util.function.DoubleSupplier;
 
+import org.littletonrobotics.junction.Logger;
+
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.Shooter.flywheel.FlywheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.FlywheelSubsystem;
@@ -23,10 +25,12 @@ public class FlywheelCommand extends Command {
         addRequirements(flywheel);
     }
 
-    /** Sets the flywheel speed from the shot table for the current distance. */
+    /** Sets the flywheel speed from the shot table for the current distance, and logs that distance. */
     @Override
     public void execute() {
-        flywheel.setRPM(FlywheelConstants.getRPM(distanceToHub.getAsDouble()));
+        double distance = distanceToHub.getAsDouble();
+        Logger.recordOutput("Shooter/Flywheel/DistanceToHub", distance);
+        flywheel.setRPM(FlywheelConstants.getRPM(distance));
     }
 
     /**
