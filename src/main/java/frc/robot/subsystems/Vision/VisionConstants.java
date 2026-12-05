@@ -84,27 +84,21 @@ public final class VisionConstants {
     private VisionConstants() {}
 
     /**
-     * The cameras: PhotonVision name, position on the robot and trust factors.
+     * The cameras: PhotonVision name, position on the robot and trust factors. The robot has one camera.
      * <p>
      * Positions are in meters from the robot center on the floor (+x forward, +y left, +z up). Rotation3d takes roll,
      * pitch, yaw in radians: negative pitch tilts the camera up, yaw 0 faces forward and is counter-clockwise
-     * positive. To check the cameras, put the robot where both see tags and compare
-     * "Vision/Front Camera/Accepted Poses" with "Vision/Back Camera/Accepted Poses" in AdvantageScope: they should
-     * land on the same spot.
+     * positive. To check a camera's position, put the robot on a known spot facing tags and compare
+     * "Vision/Back Camera/Accepted Poses" with where the robot really is in AdvantageScope.
      */
     public enum CameraConstants {
-        // Right side, 15 degrees right of forward.
-        // FRONT_CAMERA("Front Camera",
-        //         new Transform3d(
-        //                 -0.095, -0.295, 0.525,
-        //                 new Rotation3d(Math.toRadians(17), Math.toRadians(-6), Math.toRadians(-15))),
-        //         0.2, 0.3),
-
-        // Right side, facing backwards (165 degrees right of forward).
+        // Right side, facing backwards (165 degrees right of forward). Roll and pitch were measured by PhotonVision
+        // (Targets tab, multi-tag field-to-camera angles with the robot flat on the floor). The roll used to be -17:
+        // the wrong sign, which made every vision pose 34 degrees rolled and 12 cm below the floor ("Invalid Location").
         BACK_CAMERA("Back Camera",
                 new Transform3d(
                         -0.135, -0.295, 0.525,
-                        new Rotation3d(Math.toRadians(-17), 0, Math.toRadians(-165))),
+                        new Rotation3d(Math.toRadians(16.4), Math.toRadians(-5.2), Math.toRadians(-165))),
                 0.2, 0.3);
 
         /** The camera name in PhotonVision (also used in log keys). */

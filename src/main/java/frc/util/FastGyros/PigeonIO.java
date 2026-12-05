@@ -3,7 +3,9 @@ package frc.util.FastGyros;
 import java.util.LinkedList;
 
 import com.ctre.phoenix6.BaseStatusSignal;
+import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.configs.MountPoseConfigs;
 import com.ctre.phoenix6.hardware.Pigeon2;
 
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -11,6 +13,7 @@ import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.LinearAcceleration;
 import edu.wpi.first.util.sendable.SendableBuilder;
+import edu.wpi.first.wpilibj.DriverStation;
 
 /** A CTRE Pigeon 2 gyro. All its signals are refreshed together once per loop. */
 public class PigeonIO extends GyroIO {
@@ -29,14 +32,23 @@ public class PigeonIO extends GyroIO {
     private final StatusSignal<AngularVelocity> yawRate;
 
     /**
-     * Creates the Pigeon and sets how often each signal is sent on the CAN bus.
+     * Creates the Pigeon, tells it how it is mounted and sets how often each signal is sent on the CAN bus.
      * Yaw, yaw rate and acceleration are sent at 100 Hz (fresh heading for odometry and vision, short collision
      * spikes are caught); pitch and roll at 50 Hz (only used for filtering). Everything else is turned off.
      *
-     * @param canID the Pigeon's CAN ID
+     * @param canID        the Pigeon's CAN ID
+     * @param mountRollDeg how far the Pigeon is rolled on the robot (180 = upside down). The Pigeon removes it, so
+     *                     pitch and roll read about 0 on a flat floor. Yaw is measured around the world's vertical
+     *                     axis, so it is the same either way.
      */
-    public PigeonIO(int canID) {
+    public PigeonIO(int canID, double mountRollDeg) {
         pigeon = new Pigeon2(canID);
+
+        StatusCode error = pigeon.getConfigurator().apply(new MountPoseConfigs().withMountPoseRoll(mountRollDeg));
+        if (!error.isOK()) {
+            DriverStation.reportWarning("Pigeon " + canID + ": could not set the mount pose (" + error.name()
+                    + "), pitch and roll may be off by the mount angle", false);
+        }
 
         yaw = pigeon.getYaw();
         pitch = pigeon.getPitch();

@@ -24,6 +24,12 @@ public final class DriveBaseConstants {
 
     public static final int PIGEON_ID = 13;
 
+    /**
+     * The Pigeon is mounted upside down (it read roll = 180 on a flat floor). Without this, Vision's tilt check
+     * ("Vision/Tilt deg") reads 180 and rejects every frame as "Robot Tilted".
+     */
+    public static final double PIGEON_MOUNT_ROLL_DEG = 180;
+
     private DriveBaseConstants() {}
 
     /** PathPlanner settings. */
