@@ -55,8 +55,10 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
 - `MarinersTalonFX`, `MarinersSparkBase` (Spark Max / Flex) and `MarinersSimMotor` extend `MarinersController`.
 - **Units**: every position / velocity is the motor reading **divided by the gear ratio** (`MarinersMeasurements`),
   so mechanism rotations and rotations per second. Pass the gear ratio in the constructor, or set
-  `setMeasurements(...)`. Sparks are configured to measure velocity in rotations per second (not REV's default
-  RPM), so MOTOR-mode velocity setpoints and gains use the same unit as on a TalonFX.
+  `setMeasurements(...)`. Sparks report velocity in RPM; `MarinersSparkBase` divides it by 60 for the readings, but
+  a MOTOR-mode velocity setpoint on a Spark is still in RPM (no Spark uses one today).
+- A Spark config error (REVLib throws on everything but a timeout) is caught and reported as a motor error, so a
+  missing or misconfigured Spark doesn't stop the robot code from starting.
 - **ControllerLocation.RIO**: the PID + feedforward + static friction are calculated on the roboRIO and sent as
   volts. **MOTOR**: the setpoint and feedforward are sent to the controller's own PID (less CAN traffic).
 - `setReference(value, mode)` / `setReference(value, mode, feedForward)`; profiled modes run a WPILib

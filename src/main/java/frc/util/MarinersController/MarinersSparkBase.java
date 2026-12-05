@@ -56,22 +56,20 @@ public class MarinersSparkBase extends MarinersController {
         super.setMeasurements(
                 new MarinersMeasurements(
                         encoder::getPosition,
-                        encoder::getVelocity, // rotations per second (see configSparkBase)
+                        () -> encoder.getVelocity() / 60, // the Spark reports RPM
                         gearRatio
                 )
         );
     }
 
     /**
-     * Sets the control frame period (from the controller rate), the status frame periods, 12 V voltage compensation
-     * and velocity in rotations per second, and resets the safe parameters.
-     *
-     * @param sparkBase the Spark to configure
+     * Sets the control frame period (from the controller rate), the status frame periods and 12 V voltage
+     * compensation, and resets the safe parameters.
      */
-    private void configSparkBase(SparkBase sparkBase) {
+    private void configSparkBase() {
         int period = (int) (1000 / runHz);
 
-        sparkBase.setControlFramePeriodMs(period);
+        motor.setControlFramePeriodMs(period);
 
         SignalsConfig signalsConfig = config.signals;
 
@@ -84,15 +82,29 @@ public class MarinersSparkBase extends MarinersController {
 
         config.voltageCompensation(12);
 
-        // The Spark measures velocity in RPM by default. Rotations per second, like the rest of this library, makes
-        // the velocity readings, the MOTOR-mode velocity setpoints and the PID gains all use the same unit.
-        config.encoder.velocityConversionFactor(1.0 / 60);
+        // Sent twice, as it always has been.
+        applyConfig("Error configuring motor", ResetMode.kResetSafeParameters);
+        applyConfig("Error configuring motor", ResetMode.kResetSafeParameters);
+    }
 
-        // The config is applied twice; only the first call's error is reported.
-        REVLibError error = sparkBase.configure(config, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);
-        sparkBase.configure(config, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor", error);
+    /**
+     * Sends the whole config to the Spark (without saving it to flash) and reports any error. REVLib throws an
+     * IllegalStateException for every config error except a timeout; it is caught here so that one bad Spark (not on
+     * the CAN bus, old firmware, a rejected setting, ...) shows an error instead of stopping the robot code from
+     * starting.
+     *
+     * @param message   what is being configured, for the error message
+     * @param resetMode whether to reset the safe parameters to their defaults first
+     */
+    private void applyConfig(String message, ResetMode resetMode) {
+        REVLibError error;
+        try {
+            error = motor.configure(config, resetMode, PersistMode.kNoPersistParameters);
+        } catch (IllegalStateException e) {
+            super.reportError(message, e.getMessage());
+            return;
+        }
+        reportError(message, error);
     }
 
     /**
@@ -121,7 +133,7 @@ public class MarinersSparkBase extends MarinersController {
             case SPARK_FLEX -> new SparkFlex(id, motorType);
         };
 
-        configSparkBase(motor);
+        configSparkBase();
 
         setMeasurements(1);
     }
@@ -173,9 +185,7 @@ public class MarinersSparkBase extends MarinersController {
 
         config.secondaryCurrentLimit(currentThreshold);
 
-        REVLibError error = motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor current limits", error);
+        applyConfig("Error configuring motor current limits", ResetMode.kNoResetSafeParameters);
     }
 
     /**
@@ -236,9 +246,7 @@ public class MarinersSparkBase extends MarinersController {
 
         config.follow(base.getMotor(), invert);
 
-        REVLibError error = motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor follower", error);
+        applyConfig("Error configuring motor follower", ResetMode.kNoResetSafeParameters);
     }
 
     /**
@@ -252,9 +260,7 @@ public class MarinersSparkBase extends MarinersController {
 
         config.idleMode(mode);
 
-        REVLibError error = motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor idle mode", error);
+        applyConfig("Error configuring motor idle mode", ResetMode.kNoResetSafeParameters);
     }
 
     /** Stops the Spark right away. */
@@ -278,9 +284,7 @@ public class MarinersSparkBase extends MarinersController {
         controller.d(gains.getD() / measurements.getGearRatio() / 12);
         controller.iZone(gains.getIZone() / measurements.getGearRatio() / 12);
 
-        REVLibError error = motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor PID", error);
+        applyConfig("Error configuring motor PID", ResetMode.kNoResetSafeParameters);
     }
 
     /**
@@ -295,9 +299,7 @@ public class MarinersSparkBase extends MarinersController {
 
         controller.outputRange(-Math.abs(min) / 12, max / 12);
 
-        REVLibError error = motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor output range", error);
+        applyConfig("Error configuring motor output range", ResetMode.kNoResetSafeParameters);
     }
 
     /**
@@ -319,9 +321,7 @@ public class MarinersSparkBase extends MarinersController {
     public void setMotorInverted(boolean inverted) {
         config.inverted(inverted);
 
-        REVLibError error = motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
-
-        reportError("Error configuring motor inverted", error);
+        applyConfig("Error configuring motor inverted", ResetMode.kNoResetSafeParameters);
     }
 
     /** Sets the built-in encoder to 0. */
