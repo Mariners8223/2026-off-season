@@ -19,13 +19,20 @@ public final class FlywheelConstants {
 
     // Gains in volts per rotation per second (and per rotation per second squared for KA).
     public static final double KS = 0.03245;
-    public static final double KV = 0.1132;
+    // SysId gave 0.1132, but the flywheel then settled at about 2800 RPM when asked for 3000. 0.133 is what that
+    // test needed.
+    public static final double KV = 0.133;
     public static final double KA = 0.0070555;
     public static final double KP = 0.16443;
     public static final double KI = 0.1;
+    /**
+     * The I term only adds up error while the speed is within this many rotations per second (300 RPM) of the target,
+     * so it removes the last bit of steady error without winding up during spin-up. With 0 it never adds up at all.
+     */
+    public static final double I_ZONE_RPS = 5;
 
     /** kF is 0: the feedforward is calculated every loop from {@link #FEEDFORWARD} and sent with the setpoint. */
-    public static final PIDFGains PID = new PIDFGains(KP, KI, 0, 0);
+    public static final PIDFGains PID = new PIDFGains(KP, KI, 0, 0, 0, I_ZONE_RPS);
     public static final SimpleMotorFeedforward FEEDFORWARD = new SimpleMotorFeedforward(KS, KV, KA);
 
     /** The flywheel is "at speed" within this many RPM of the target. */
@@ -34,13 +41,13 @@ public final class FlywheelConstants {
     /** Each row: distance to the hub (meters), hood opening (0 = closed, 1 = fully open), flywheel RPM. */
     private static final double[][] SHOT_TABLE = {
             {2.3, 0.000, 2000},
-            {2.8, 0.225, 1000},
-            {3.3, 0.450, 1000},
-            {3.8, 0.675, 1000},
-            {4.3, 0.900, 1000},
-            {4.8, 1.000, 1000},
-            {5.3, 1.000, 1000},
-            {5.8, 1.000, 1000},
+            {2.8, 0.000, 1000},
+            {3.3, 0.000, 1000},
+            {3.8, 0.000, 1000},
+            {4.3, 0.000, 1000},
+            {4.8, 0.000, 1000},
+            {5.3, 0.000, 1000},
+            {5.8, 0.000, 1000},
     };
 
     private static final InterpolatingDoubleTreeMap DISTANCE_TO_HOOD_PERCENT = new InterpolatingDoubleTreeMap();

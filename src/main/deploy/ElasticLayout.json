@@ -170,14 +170,14 @@
             }
           },
           {
-            "title": "Right Cam",
+            "title": "Back Cam",
             "x": 1536.0,
             "y": 640.0,
             "width": 128.0,
             "height": 128.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/Right Camera is connected",
+              "topic": "/SmartDashboard/Back Camera is connected",
               "period": 0.06,
               "data_type": "boolean",
               "true_color": 4283215696,
@@ -357,14 +357,14 @@
             }
           },
           {
-            "title": "Right Cam",
+            "title": "Back Cam",
             "x": 640.0,
             "y": 640.0,
             "width": 128.0,
             "height": 128.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/Right Camera is connected",
+              "topic": "/SmartDashboard/Back Camera is connected",
               "period": 0.06,
               "data_type": "boolean",
               "true_color": 4283215696,

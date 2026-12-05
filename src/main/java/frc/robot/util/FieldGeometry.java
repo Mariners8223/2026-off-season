@@ -3,6 +3,7 @@ package frc.robot.util;
 import com.pathplanner.lib.util.FlippingUtil;
 
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import frc.robot.Constants;
 import frc.robot.Robot;
@@ -82,9 +83,37 @@ public final class FieldGeometry {
         }
     }
 
+    /**
+     * Gets the field angle that points the robot's front at our alliance zone, straight toward our driver station
+     * wall (used to pass balls home from the neutral zone).
+     *
+     * @return the field angle (radians): pi on the blue alliance, 0 on red
+     */
+    public static double angleToAllianceZone() {
+        return Robot.isRedAlliance ? 0 : Math.PI;
+    }
+
     // #endregion
 
     // #region Trenches
+
+    /**
+     * Checks whether the robot is past our trenches, on the far side from our hub (out in the neutral zone or
+     * further). Uses the trench end farthest from our wall, so the robot must be fully past both trenches.
+     *
+     * @return true if the robot's x is beyond our trenches
+     */
+    public static boolean beyondTrench() {
+        double trenchX = Math.max(Constants.TrenchLocations.UP_TRENCH.getX(),
+                Constants.TrenchLocations.DOWN_TRENCH.getX());
+        double robotX = RobotContainer.driveBase.getPose().getX();
+
+        if (Robot.isRedAlliance) {
+            double redTrenchX = FlippingUtil.flipFieldPose(new Pose2d(trenchX, 0, new Rotation2d())).getX();
+            return robotX < redTrenchX;
+        }
+        return robotX > trenchX;
+    }
 
     /**
      * Gets the closer of our two trenches: the ones on the neutral-zone side of our hub.

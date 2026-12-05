@@ -18,7 +18,7 @@ Logging is AdvantageKit: real robot → `.wpilog` file + NetworkTables; simulati
 | --- | --- | --- | --- |
 | `DriveBase` | 4 swerve modules + Pigeon2 (13) | `SwerveModule/<name>`, `Gyro` | Pose estimator, odometry-trust checks, PathPlanner `AutoBuilder` target. Outputs under `DriveBase/*` |
 | `SwerveModule` (×4) | TalonFX drive / TalonFX steer / CANcoder: FL 4/5/6, FR 1/2/3, BL 7/8/9, BR 10/11/12 | `SwerveModule/<name>` | `SwerveModuleIODevBot` (real) / `SwerveModuleIOSim` (sim) / `SwerveModuleIOReplay`. Gains in `DevBotConstants` |
-| `Vision` | PhotonVision "Front Camera", "Right Camera" | `Camera/<name>` | **Off** (`VISION_ENABLED = false`). Multi-tag first, then heading-aided single-tag. Outputs under `Vision/*` |
+| `Vision` | PhotonVision "Front Camera", "Back Camera" | `Camera/<name>` | **On** (`VISION_ENABLED = true`). Multi-tag first, then heading-aided single-tag. Outputs under `Vision/*` |
 | `RackAndPinionSubsystem` | TalonFX 16 | `Intake/RackAndPinion` | Intake slide. 0 = in, negative = out (`FULL_TRAVEL_ROTATIONS = -34`). Stall → stops and refuses moves until `clearStall()` |
 | `Rollers` | TalonFX 14, 15 | `Intake/Rollers` | Intake rollers, duty cycle. Stall detection (`isStalled()`) is used by `RunRollers` to unjam |
 | `TransferSubsystem` | Spark Flex 23 (transfer) + TalonFX 17 (funnel) | (none) | Duty cycle only |

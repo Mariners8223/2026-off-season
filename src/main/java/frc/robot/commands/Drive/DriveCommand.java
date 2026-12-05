@@ -83,7 +83,7 @@ public class DriveCommand extends Command {
         double speedMultiplier = 1 - controller.getR2Axis();
 
         if (speedMultiplier <= 0.5) {
-            speedMultiplier = 0.5;
+            speedMultiplier = 0.2;
         }
 
         double xSpeed = -deadBand(controller.getLeftY());

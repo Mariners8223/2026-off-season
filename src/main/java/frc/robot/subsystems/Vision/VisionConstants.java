@@ -4,7 +4,6 @@ import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.util.Units;
 
 /** Vision settings: the master switch, the field layout, frame filters, trust (std devs) and the cameras. */
 public final class VisionConstants {
@@ -13,9 +12,8 @@ public final class VisionConstants {
      * Master switch for vision. false = no cameras are created and no vision measurements are used.
      * The pose then comes only from wheel odometry + the gyro (and the auto start pose from PathPlanner),
      * Vision.isPoseConfident() returns true so shooting isn't blocked, and the dashboard shows "Vision Enabled" = false.
-     * Set back to true once the cameras should be used again.
      */
-    public static final boolean VISION_ENABLED = false;
+    public static final boolean VISION_ENABLED = true;
 
     /**
      * 2026 has two field layouts (Welded and AndyMark). This value, the layout uploaded to the PhotonVision
@@ -85,24 +83,28 @@ public final class VisionConstants {
 
     private VisionConstants() {}
 
-    /** The cameras: PhotonVision name, position on the robot and trust factors. */
+    /**
+     * The cameras: PhotonVision name, position on the robot and trust factors.
+     * <p>
+     * Positions are in meters from the robot center on the floor (+x forward, +y left, +z up). Rotation3d takes roll,
+     * pitch, yaw in radians: negative pitch tilts the camera up, yaw 0 faces forward and is counter-clockwise
+     * positive. To check the cameras, put the robot where both see tags and compare
+     * "Vision/Front Camera/Accepted Poses" with "Vision/Back Camera/Accepted Poses" in AdvantageScope: they should
+     * land on the same spot.
+     */
     public enum CameraConstants {
-        FRONT_CAMERA("Front Camera",
-                new Transform3d(
-                        0.11143, 0.221, 0.52,
-                        new Rotation3d(Units.degreesToRadians(0), Units.degreesToRadians(-8),
-                                Units.degreesToRadians(-10))),
-                0.2, 0.3),
+        // Right side, 15 degrees right of forward.
+        // FRONT_CAMERA("Front Camera",
+        //         new Transform3d(
+        //                 -0.095, -0.295, 0.525,
+        //                 new Rotation3d(Math.toRadians(17), Math.toRadians(-6), Math.toRadians(-15))),
+        //         0.2, 0.3),
 
-        // TODO: this camera sits on the side of the shooter and is said to point backwards, but its yaw is 0 (forward).
-        // If it really points backwards the yaw must be 180 degrees, otherwise every pose from it is wrong. Check in
-        // AdvantageScope: compare "Vision/Right Camera/Accepted Poses" with "Vision/Front Camera/Accepted Poses"
-        // while both see tags.
-        RIGHT_CAMERA("Right Camera",
+        // Right side, facing backwards (165 degrees right of forward).
+        BACK_CAMERA("Back Camera",
                 new Transform3d(
-                        0.23554, -0.26835, 0.47246,
-                        new Rotation3d(Units.degreesToRadians(0), Units.degreesToRadians(-10),
-                                Units.degreesToRadians(0))),
+                        -0.135, -0.295, 0.525,
+                        new Rotation3d(Math.toRadians(-17), 0, Math.toRadians(-165))),
                 0.2, 0.3);
 
         /** The camera name in PhotonVision (also used in log keys). */

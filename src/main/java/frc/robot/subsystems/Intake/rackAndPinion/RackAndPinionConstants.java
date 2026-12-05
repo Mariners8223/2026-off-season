@@ -30,7 +30,7 @@ public final class RackAndPinionConstants {
      * between fully open and 30% of the way in. Change this to set it permanently. To try values live, edit
      * "/Tuning/Intake/Shooting Cycle Fraction" in AdvantageScope (Tuning Mode), then copy the value back here.
      */
-    public static final double SHOOTING_CYCLE_FRACTION = 0.3;
+    public static final double SHOOTING_CYCLE_FRACTION = 0.4;
 
     /** While cycling during shooting: the wait after moving fully open. */
     public static final double CYCLE_OPEN_HOLD_SECONDS = 0.5;

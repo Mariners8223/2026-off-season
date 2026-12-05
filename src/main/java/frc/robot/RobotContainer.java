@@ -1,13 +1,16 @@
 package frc.robot;
 
+import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 import com.pathplanner.lib.auto.NamedCommands;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj.RobotState;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
+import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
 import edu.wpi.first.wpilibj2.command.RunCommand;
 import edu.wpi.first.wpilibj2.command.StartEndCommand;
@@ -38,6 +41,7 @@ import frc.robot.subsystems.Shooter.flywheel.FlywheelConstants;
 import frc.robot.subsystems.Shooter.flywheel.FlywheelSubsystem;
 import frc.robot.subsystems.Shooter.flywheel.FlywheelSysId;
 import frc.robot.subsystems.Shooter.hood.HoodSubsystem;
+import frc.robot.subsystems.Shooter.kicker.KickerConstants;
 import frc.robot.subsystems.Shooter.kicker.KickerSubsystem;
 import frc.robot.subsystems.Vision.Vision;
 import frc.robot.subsystems.Vision.VisionConstants;
@@ -95,19 +99,49 @@ public class RobotContainer {
 
     /** Intake rollers: seconds to spin backwards after a stall before going forward again (see RunRollers). */
     public static final double ROLLER_UNJAM_SECONDS = 0.2;
+
+    /** Comp shots (configureCompBindings): seconds to spin up before feeding starts. */
+    public static final double COMP_SHOT_SPINUP_SECONDS = 2.0;
     // #endregion
 
-    // #region Premade commands (each get() builds a new command)
+    // #region Comp shot settings
+    /** Pass (square, and R1 past the trench): flywheel speed (RPM). */
+    public static final double PASS_RPM = 4000;
+
+    /** Pass (square, and R1 past the trench): hood opening, 0 (closed) to 1 (fully open). */
+    public static final double PASS_HOOD_PERCENT = 1;
+
+    /** L2 shot: flywheel speed with L2 pressed all the way (RPM). Half way gives half of this. */
+    public static final double L2_SHOT_MAX_RPM = 5000;
+
+    /** Cross shot: fixed flywheel speed (RPM). */
+    public static final double FIXED_SHOT_RPM = 2750;
+    // #endregion
+
+    // #region Premade commands (each get() builds a new command; grouped like configureCommands())
+    // Shared: used by both button layouts
     public static Supplier<Command> homeHood;
     public static Supplier<Command> intakeWithSlowDrive;
     public static Supplier<Command> extendIntake;
     public static Supplier<Command> retractIntake;
     public static Supplier<Command> toggleIntake;
-    public static Supplier<Command> outtake;
+    public static Supplier<Command> intakeButton;
+    public static Supplier<Command> feed;
+
+    // Normal layout only (configureMechanismBindings)
     public static Supplier<Command> shoot;
     public static Supplier<Command> manualShoot;
-    public static Supplier<Command> feed;
     public static Supplier<Command> cycleIntakeWhileShooting;
+    public static Supplier<Command> outtake;
+
+    // Comp layout only (configureCompBindings)
+    public static Supplier<Command> pass;
+    public static Supplier<Command> compShot;
+    public static Supplier<Command> l2Shot;
+    public static Supplier<Command> fixedShot;
+    public static Supplier<Command> reverseFeed;
+
+    // Autos only (configureNamedCommands)
     public static Supplier<Command> warmUpShooter;
     public static Supplier<Command> warmUpShooterForBump;
     public static Supplier<Command> warmUpShooterForTrench;
@@ -132,21 +166,30 @@ public class RobotContainer {
         vision = new Vision(driveBase::addVisionMeasurement, driveBase::getPose, driveBase::getYawRateDegPerSec,
                 driveBase::getTiltDeg, driveBase::getSecondsSinceOdometryUntrusted);
 
-        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
-
         configureCommands();
+
+        // After configureCommands(): that is where homeHood is created.
+        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(homeHood.get());
         configureNamedCommands();
-        configureMechanismBindings();
-        //configureDriveBindings();
-        //configureCompBindings();
+        //configureMechanismBindings();
+        configureDriveBindings();
+        configureCompBindings();
     }
 
     // #region Commands
 
-    /** Builds the premade command suppliers. */
+    /**
+     * Builds the premade command suppliers, grouped by where they are used: shared by both button layouts, the
+     * normal layout only, the comp layout only, and autos only. The order doesn't matter: a supplier only reads the
+     * others when its get() is called, after all of them are set.
+     */
     private static void configureCommands() {
+        // ---- Shared: used by both button layouts (some by autos too) ----
+
+        // Runs once on enable while the hood isn't homed (trigger in the constructor).
         homeHood = () -> new HomeHood(hood).withName("Hood Homing");
 
+        // L1 in both layouts, and the "intake" auto command.
         intakeWithSlowDrive = () ->
                 new ParallelCommandGroup(
                         new RunRollers(rollers)
@@ -154,16 +197,19 @@ public class RobotContainer {
                                 .withName("Intake"),
                         new SlightlyOpenAndCloseIntake(rackAndPinion).repeatedly());
 
+        // Used by toggleIntake, outtake and the "open intake" auto command.
         extendIntake = () ->
                 new IntakeFullExtension(rackAndPinion)
                         .beforeStarting(() -> intakeExtended = true)
                         .withName("Extend Intake");
 
+        // Used by toggleIntake.
         retractIntake = () ->
-                new IntakeFullRetraction(rackAndPinion)
-                        .beforeStarting(() -> intakeExtended = false)
+                new IntakeFullRetraction(rackAndPinion).raceWith(new RunCommand(()->rollers.setDutyCycle(0.6)).withTimeout(1))
+                        .beforeStarting(() -> intakeExtended = false).finallyDo(()->rollers.setDutyCycle(0))
                         .withName("Retract Intake");
 
+        // Used by intakeButton.
         // Uses where the rack-and-pinion really is (encoder), not where it was last sent or the intakeExtended flag,
         // so an intake that stopped partway in, or was pushed out by cycling or eject, still gets pulled back in.
         toggleIntake = () -> Commands.runOnce(() -> {
@@ -174,17 +220,36 @@ public class RobotContainer {
             }
         });
 
-        // Pushes the intake out (if it isn't), spins the rollers backwards, and outside the alliance zone runs the
-        // transfer backwards too.
-        outtake = () ->
-                Commands.parallel(
-                        Commands.either(Commands.none(), extendIntake.get(), () -> intakeExtended),
-                        new RollersReverse(rollers),
-                        Commands.either(new TransferReverse(transfer), Commands.none(),
-                                () -> !FieldGeometry.inAllianceZone())
-                ).withName("Outtake");
+        // The intake button (square, or options in the comp bindings): if the intake is cycling, stop cycling and
+        // pull the intake in. Otherwise toggle: pull it in if it's out, push it out if it's in.
+        // If it's pulling the intake in while R1 or cross is held, block cycling until both are released
+        // so the cycle can't start again and push the intake back out.
+        intakeButton = () ->
+                Commands.runOnce(() -> {
+                    boolean shootingHeld =
+                            driveController.getHID().getR1Button() || driveController.getHID().getCrossButton();
+                    if (isCyclingIntake) {
+                        retractAfterCycling = true;
+                        stopCyclingRequested = true;
+                        if (shootingHeld) cyclingBlocked = true;
+                    } else {
+                        if (shootingHeld && !rackAndPinion.isClosed()) cyclingBlocked = true;
+                        CommandScheduler.getInstance().schedule(toggleIntake.get());
+                    }
+                });
 
-        // Spins up and sets the hood for the current distance, and aims (with vision on). Doesn't feed.
+        // Transfer, funnel, kicker and rollers toward the flywheel. R1 and circle in the normal layout, every comp
+        // shot (spinUpThenFeed), and shootWhenReady.
+        feed = () ->
+                new TransferOn(transfer)
+                        .alongWith(new KickerOn(kicker))
+                        .alongWith(new RunRollers(rollers))
+                        .withName("Feed");
+
+        // ---- Normal layout only (configureMechanismBindings) ----
+
+        // R1 (and inside shootWhenReady). Spins up and sets the hood for the current distance, and aims (with vision
+        // on). Doesn't feed.
         shoot = () ->
                 Commands.parallel(
                         new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
@@ -192,7 +257,7 @@ public class RobotContainer {
                         aimWhileShooting()
                 ).withName("Shoot");
 
-        // Hood and RPM come from the dashboard: "Manual Hood Percent" and "Manual Flywheel RPM". Doesn't feed.
+        // Cross. Hood and RPM come from the dashboard: "Manual Hood Percent" and "Manual Flywheel RPM". Doesn't feed.
         manualShoot = () ->
                 Commands.parallel(
                         Commands.runEnd(() -> flywheel.setRPM(DashboardPublisher.getManualFlywheelRPM()),
@@ -201,12 +266,7 @@ public class RobotContainer {
                                 hood::close, hood)
                 ).withName("Manual Shoot");
 
-        feed = () ->
-                new TransferOn(transfer)
-                        .alongWith(new KickerOn(kicker))
-                        .alongWith(new RunRollers(rollers))
-                        .withName("Feed");
-
+        // R1 once ready, cross once spun up.
         // Moves the intake back and forth while shooting to push balls toward the transfer:
         // full out, wait CYCLE_OPEN_HOLD_SECONDS, part way in, wait CYCLE_PULLED_IN_HOLD_SECONDS, repeat.
         // Clears the stall lock first (otherwise a stall from earlier makes every move get ignored),
@@ -240,40 +300,135 @@ public class RobotContainer {
                         })
                         .withName("cycleIntakeWhileShooting");
 
-        // Sets the flywheel speed for the current distance and ends right away, so an auto can run it next to a path
-        // in a "parallel" group or from an event marker. It doesn't claim the flywheel, so it never interrupts a shot.
-        // The flywheel keeps that speed until the shot's FlywheelCommand takes over (and stops it when it ends);
-        // Robot.autonomousExit() stops it if auto ends first.
+        // Triangle (and the "eject" auto command).
+        // Pushes the intake out (if it isn't), spins the rollers backwards, and outside the alliance zone runs the
+        // transfer backwards too.
+        outtake = () ->
+                Commands.parallel(
+                        Commands.either(Commands.none(), extendIntake.get(), () -> intakeExtended),
+                        new RollersReverse(rollers),
+                        Commands.either(new TransferReverse(transfer), Commands.none(),
+                                () -> !FieldGeometry.inAllianceZone())
+                ).withName("Outtake");
+
+        // ---- Comp layout only (configureCompBindings) ----
+        // Each shot sets the flywheel and the hood, then feeds after COMP_SHOT_SPINUP_SECONDS (without waiting for
+        // readyToShoot), until the button is released.
+
+        // Square (and R1 past the trench). Hood fully open, flywheel at PASS_RPM. Doesn't aim.
+        pass = () ->
+                spinUpThenFeed(flywheelAtRPM(() -> PASS_RPM), hoodAtPercent(PASS_HOOD_PERCENT))
+                        .withName("Pass");
+
+        // R1. Past our trench: pass, facing our alliance zone. Otherwise: flywheel and hood from the shot table for
+        // the distance to the hub. Which one is decided when the command starts. The aiming runs as a proxy so that
+        // the hub shot doesn't take the drivebase (the driver keeps driving).
+        compShot = () ->
+                Commands.either(
+                        pass.get().alongWith(
+                                new AimDriving(driveBase, driveController, FieldGeometry::angleToAllianceZone).asProxy()),
+                        spinUpThenFeed(new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
+                                new OpenHood(hood, FieldGeometry::distanceFromHub)),
+                        FieldGeometry::beyondTrench)
+                        .withName("Comp Shot");
+
+        // L2. Flywheel speed follows how far L2 is pressed (0 to L2_SHOT_MAX_RPM); hood closed.
+        l2Shot = () ->
+                spinUpThenFeed(
+                        flywheelAtRPM(() -> L2_SHOT_MAX_RPM * MathUtil.clamp(driveController.getL2Axis(), 0, 1)),
+                        hoodAtPercent(0))
+                        .withName("L2 Shot");
+
+        // Cross. Flywheel at FIXED_SHOT_RPM; hood closed.
+        fixedShot = () ->
+                spinUpThenFeed(flywheelAtRPM(() -> FIXED_SHOT_RPM), hoodAtPercent(0))
+                        .withName("Fixed Shot");
+
+        // Create. Runs everything that carries balls to the flywheel backwards (rollers, transfer and funnel,
+        // kicker), to clear a stuck ball.
+        reverseFeed = () ->
+                Commands.parallel(
+                        new RollersReverse(rollers),
+                        new TransferReverse(transfer),
+                        Commands.startEnd(() -> kicker.setDutyCycle(-KickerConstants.DUTY_CYCLE), kicker::stop, kicker)
+                ).withName("Reverse Feed");
+
+        // ---- Autos only (configureNamedCommands) ----
+
+        // "warm up shooter". Sets the flywheel speed for the current distance and ends right away, so an auto can run
+        // it next to a path in a "parallel" group or from an event marker. It doesn't claim the flywheel, so it never
+        // interrupts a shot. The flywheel keeps that speed until the shot's FlywheelCommand takes over (and stops it
+        // when it ends); Robot.autonomousExit() stops it if auto ends first.
         warmUpShooter = () ->
                 Commands.runOnce(() -> flywheel.setRPM(FlywheelConstants.getRPM(FieldGeometry.distanceFromHub())))
                         .withName("Warm Up Shooter");
 
+        // "warm up shooter bump"
         warmUpShooterForBump = () ->
                 new FlywheelCommand(flywheel, () -> Constants.ShootingDistances.AUTO_BUMP_SHOOTING_DISTANCE)
                         .withName("WarmpupshooterAutoBump");
 
+        // "warm up shooter trench"
         warmUpShooterForTrench = () ->
                 new FlywheelCommand(flywheel, () -> Constants.ShootingDistances.AUTO_TRENCH_SHOOTING_DISTANCE)
                         .withName("WarmpupshooterAutoTrench");
 
+        // "aim to hub"
         aimAtHub = () ->
                 new AimDriving(driveBase, driveController, FieldGeometry::angleToHub)
                         .withName("Aim At Hub");
 
-        // shoot, and feed once ready (or after 1.5 s at most).
+        // "shoot to hub". shoot, and feed once ready (or after 1.5 s at most).
         shootWhenReady = () ->
                 shoot.get().alongWith(
                                 Commands.waitUntil(ShotReadiness::readyToShoot).withTimeout(1.5)
                                         .andThen(feed.get()))
                         .withName("Shoot When Ready");
 
+        // "start rollers"
         startRollers = () ->
                 Commands.runOnce(() -> rollers.setDutyCycle(RollerConstants.DUTY_CYCLE), rollers)
                         .withName("Start Rollers");
 
+        // "stop rollers"
         stopRollers = () ->
                 Commands.runOnce(rollers::stopMotor, rollers)
                         .withName("Stop Rollers");
+    }
+
+    /**
+     * Builds a command that holds the flywheel at a speed until it ends, then stops it.
+     *
+     * @param rpm the flywheel speed (RPM), read every loop; 0 or less stops the flywheel
+     * @return the command (never ends by itself)
+     */
+    private static Command flywheelAtRPM(DoubleSupplier rpm) {
+        return Commands.runEnd(() -> flywheel.setRPM(rpm.getAsDouble()), flywheel::stop, flywheel);
+    }
+
+    /**
+     * Builds a command that holds the hood at a fixed opening until it ends, then closes it.
+     *
+     * @param percent 0 (closed) to 1 (fully open)
+     * @return the command (never ends by itself)
+     */
+    private static Command hoodAtPercent(double percent) {
+        return Commands.runEnd(() -> hood.openToPercent(percent), hood::close, hood);
+    }
+
+    /**
+     * Builds a comp shot: runs the flywheel and hood commands, and after {@link #COMP_SHOT_SPINUP_SECONDS} also
+     * feeds (transfer, funnel, kicker, rollers).
+     *
+     * @param flywheelCommand keeps the flywheel at the shot's speed (must not end by itself)
+     * @param hoodCommand     keeps the hood at the shot's angle (must not end by itself)
+     * @return the command (never ends by itself)
+     */
+    private static Command spinUpThenFeed(Command flywheelCommand, Command hoodCommand) {
+        return Commands.parallel(
+                flywheelCommand,
+                hoodCommand,
+                Commands.waitSeconds(COMP_SHOT_SPINUP_SECONDS).andThen(feed.get()));
     }
 
     /** Registers the commands PathPlanner autos use. The names must match the .auto files exactly. */
@@ -304,15 +459,16 @@ public class RobotContainer {
         driveController.R1().whileTrue(shoot.get());
         Trigger r1Ready = driveController.R1().and(ShotReadiness::readyToShoot);
         r1Ready.whileTrue(feed.get());
-        r1Ready.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
+        //r1Ready.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
 
         // Hold cross = manual shot (the driver aims). The flywheel and hood start right away; intake cycling starts
         // after cross has been held for MANUAL_SHOT_SPINUP_SECONDS. It doesn't check the pose or the robot angle,
         // so it works even when the pose is wrong. Circle feeds.
         driveController.cross().whileTrue(manualShoot.get());
         Trigger crossSpunUp = driveController.cross().debounce(MANUAL_SHOT_SPINUP_SECONDS);
-        driveController.circle().whileTrue(feed.get().withName("Manual Shot Feed"));
-        crossSpunUp.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
+        driveController.circle().whileTrue(
+                feed.get().alongWith(cycleIntakeWhileShooting.get()).withName("Manual Shot Feed"));
+        //crossSpunUp.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
 
         // Wheels in an X while feeding (R1 once ready, cross once spun up). This only sets a flag that the
         // drive commands read, so it doesn't take the drivebase and doesn't cancel the aiming in shoot.
@@ -328,23 +484,7 @@ public class RobotContainer {
 
         driveController.triangle().whileTrue(outtake.get());
 
-        // Square: if the intake is cycling, stop cycling and pull the intake in.
-        // Otherwise toggle: pull it in if it's out, push it out if it's in.
-        // If it's pulling the intake in while R1 or cross is held, block cycling until both are released
-        // so the cycle can't start again and push the intake back out.
-        driveController.square().onTrue(
-                Commands.runOnce(() -> {
-                    boolean shootingHeld =
-                            driveController.getHID().getR1Button() || driveController.getHID().getCrossButton();
-                    if (isCyclingIntake) {
-                        retractAfterCycling = true;
-                        stopCyclingRequested = true;
-                        if (shootingHeld) cyclingBlocked = true;
-                    } else {
-                        if (shootingHeld && !rackAndPinion.isClosed()) cyclingBlocked = true;
-                        CommandScheduler.getInstance().schedule(toggleIntake.get());
-                    }
-                }));
+        driveController.square().onTrue(intakeButton.get());
     }
 
     /**
@@ -385,11 +525,29 @@ public class RobotContainer {
         return new AimDriving(driveBase, driveController, FieldGeometry::getShootingAngle);
     }
 
-    private static void configureCompBindings(){
+    /**
+     * Competition bindings: the drive bindings, options (intake toggle), L1 (intake) and the comp shots on R1, L2,
+     * cross, square and create. Meant to be used instead of configureMechanismBindings(), which binds L1, R1, cross
+     * and square too.
+     */
+    private static void configureCompBindings() {
         configureDriveBindings();
-        driveController.circle().whileTrue(new RunCommand(() -> driveBase.setStatesX(), driveBase));
+        driveController.options().onTrue(intakeButton.get());
+        driveController.L1().whileTrue(intakeWithSlowDrive.get());
 
+        // Hold R1: shot-table shot at the hub, or past our trench a pass toward our alliance zone.
+        driveController.R1().whileTrue(compShot.get());
 
+        // Hold L2: flywheel speed set by how far L2 is pressed.
+        driveController.L2().whileTrue(l2Shot.get());
 
+        // Hold cross: fixed-speed shot.
+        driveController.cross().whileTrue(fixedShot.get());
+
+        // Hold square: pass (hood open, PASS_RPM), no aiming.
+        driveController.square().whileTrue(pass.get());
+
+        // Hold create: run the feed backwards to clear a stuck ball.
+        driveController.create().whileTrue(reverseFeed.get());
     }
 }
