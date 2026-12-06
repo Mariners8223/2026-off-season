@@ -104,7 +104,7 @@ public class RobotContainer {
     /** Intake rollers: seconds to spin backwards after a stall before going forward again (see RunRollers). */
     public static final double ROLLER_UNJAM_SECONDS = 0.2;
 
-    /** Comp cross and square shots: seconds to spin up before feeding starts (R1 feeds once ready instead). */
+    /** Comp shots (configureCompBindings): seconds to spin up before feeding starts. */
     public static final double COMP_SHOT_SPINUP_SECONDS = 2.0;
     // #endregion
 
@@ -332,39 +332,28 @@ public class RobotContainer {
                 ).withName("Outtake");
 
         // ---- Comp layout only (configureCompBindings) ----
-        // Each shot sets the flywheel and the hood, then feeds (compFeed) until the button is released: R1 once the
-        // shot is ready, cross and square after COMP_SHOT_SPINUP_SECONDS without any checks.
+        // Each shot sets the flywheel and the hood, then feeds (compFeed) after COMP_SHOT_SPINUP_SECONDS (without
+        // checking whether it is ready), until the button is released.
 
-        // Square. Hood fully open, flywheel at PASS_RPM. Doesn't aim.
+        // Square (and R1 past the trench). Hood fully open, flywheel at PASS_RPM. Doesn't aim.
         pass = () ->
                 spinUpThenFeed(flywheelAtRPM(() -> PASS_RPM), hoodAtPercent(PASS_HOOD_PERCENT))
                         .withName("Pass");
 
         // R1. Which shot is decided when the command starts:
-        // - past our trench: a pass (hood fully open, PASS_RPM), turning the shooter (the robot's back) toward our
-        //   alliance zone. It depends only on the heading, so the pose isn't checked.
+        // - past our trench: pass, turning the shooter (the robot's back) toward our alliance zone.
         // - otherwise: flywheel and hood from the shot table for the distance to the hub, turning the shooter to the
-        //   hub. With vision off the pose isn't known, so it doesn't aim and doesn't check the aim.
-        // Feeds once aimed, the pose is trusted, and the flywheel and hood are ready (ShotReadiness.waitUntilReady).
+        //   hub. With vision off the pose isn't known, so it doesn't aim.
         // The aiming runs as a proxy so the shot doesn't own the drivebase: when R1 is released, normal driving (or
         // circle's aim) comes back.
         compShot = () ->
                 Commands.either(
-                        Commands.parallel(
-                                flywheelAtRPM(() -> PASS_RPM),
-                                hoodAtPercent(PASS_HOOD_PERCENT),
-                                aimAsProxy(FieldGeometry::shooterAngleToAllianceZone),
-                                ShotReadiness.waitUntilReady(FieldGeometry::shooterAngleToAllianceZone, true, false)
-                                        .andThen(compFeed())),
-                        Commands.parallel(
-                                new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
-                                new OpenHood(hood, FieldGeometry::distanceFromHub),
-                                VisionConstants.VISION_ENABLED
+                        pass.get().alongWith(aimAsProxy(FieldGeometry::shooterAngleToAllianceZone)),
+                        spinUpThenFeed(new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
+                                new OpenHood(hood, FieldGeometry::distanceFromHub))
+                                .alongWith(VisionConstants.VISION_ENABLED
                                         ? aimAsProxy(FieldGeometry::shooterAngleToHub)
-                                        : Commands.none(),
-                                ShotReadiness.waitUntilReady(FieldGeometry::shooterAngleToHub,
-                                                VisionConstants.VISION_ENABLED, true)
-                                        .andThen(compFeed())),
+                                        : Commands.none()),
                         FieldGeometry::beyondTrench)
                         .withName("Comp Shot");
 
@@ -454,8 +443,8 @@ public class RobotContainer {
     }
 
     /**
-     * Builds a comp shot that doesn't check anything (cross and square): runs the flywheel and hood commands, and
-     * after {@link #COMP_SHOT_SPINUP_SECONDS} also feeds ({@link #compFeed()}).
+     * Builds a comp shot: runs the flywheel and hood commands, and after {@link #COMP_SHOT_SPINUP_SECONDS} also feeds
+     * ({@link #compFeed()}), without checking whether the shot is ready.
      *
      * @param flywheelCommand keeps the flywheel at the shot's speed (must not end by itself)
      * @param hoodCommand     keeps the hood at the shot's angle (must not end by itself)
@@ -607,17 +596,17 @@ public class RobotContainer {
         // Hold L1: intake. The comp shots share the rollers with it, so intaking and shooting can overlap.
         driveController.L1().whileTrue(intakeWithSlowDrive.get());
 
-        // Hold R1: shot-table shot at the hub, or past our trench a pass toward our alliance zone. Aims, and feeds once
-        // ready.
+        // Hold R1: shot-table shot at the hub, or past our trench a pass toward our alliance zone. Aims, and feeds
+        // after COMP_SHOT_SPINUP_SECONDS.
         driveController.R1().and(hoodNotHoming).whileTrue(compShot.get());
 
         // Hold L2: flywheel speed set by how far L2 is pressed.
         //driveController.L2().whileTrue(l2Shot.get());
 
-        // Hold cross: fixed-speed shot, no aiming or checks.
+        // Hold cross: fixed-speed shot, no aiming.
         driveController.cross().and(hoodNotHoming).whileTrue(fixedShot.get());
 
-        // Hold square: pass (hood open, PASS_RPM), no aiming or checks.
+        // Hold square: pass (hood open, PASS_RPM), no aiming.
         driveController.square().and(hoodNotHoming).whileTrue(pass.get());
 
         // Hold create: run the feed backwards to clear a stuck ball.

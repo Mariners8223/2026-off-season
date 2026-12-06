@@ -37,8 +37,6 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
   nearest trench.
 - `ShotReadiness.readyToShoot()`: aimed within `SHOOTING_ANGLE_TOLERANCE_DEG` (skipped with vision off), pose
   confident (always true in auto), hood `atAngle()`, flywheel `atSpeed()`, all held for 0.1 s.
-  `ShotReadiness.waitUntilReady(angle, checkAim, checkPose)` is the same check against a given heading, as a command
-  with its own debouncer (the comp R1 shot; logs `Shooter/Shot Ready/*`).
 - `RunRollers.whenFree(rollers)`: a roller command that doesn't claim the rollers and only drives them while no other
   command owns them (the comp feed, so it doesn't cancel the L1 intake). `RunRollers` sends its output every loop.
 - `feed` = transfer + kicker + rollers. `cycleIntakeWhileShooting` moves the intake slide out and part way in over
@@ -81,7 +79,7 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
 | `robot.util.AutoSelector` | Loads every PathPlanner auto (and a mirrored copy), the `chooser` / `sideChooser` dashboard choosers, path preview |
 | `robot.util.DashboardPublisher` | Values published every loop, controller / brownout alerts, manual-shot settings |
 | `robot.util.FieldGeometry` | Hub / trench / alliance-zone math relative to the robot |
-| `robot.util.ShotReadiness` | `readyToShoot()`, `waitUntilReady(...)` |
+| `robot.util.ShotReadiness` | `readyToShoot()` |
 | `robot.util.SysIdBindings` | Flywheel SysId on circle when `ENABLED` |
 | `util.TunableNumber` | A number editable from the dashboard (`/Tuning/<key>`), with `hasChanged()` |
 | `util.PIDFGains` | PID + feedforward gains bundle used by the motor library |

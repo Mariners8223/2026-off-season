@@ -40,10 +40,9 @@ A second layout, used **instead of** `configureMechanismBindings()` (both bind L
 Switch between them in the `RobotContainer` constructor, which calls `configureDriveBindings()` for both. This is the
 layout the robot uses now.
 
-Every shot below sets the flywheel and the hood, then feeds (transfer, funnel, kicker, rollers: `compFeed()`) until
-the button is released. R1 feeds once the shot is ready; cross and square feed after `COMP_SHOT_SPINUP_SECONDS` (2 s)
-without any checks, so they are the fallback when R1 won't feed. The speeds are constants at the top of
-`RobotContainer`.
+Every shot below sets the flywheel and the hood, then feeds (transfer, funnel, kicker, rollers: `compFeed()`) after
+`COMP_SHOT_SPINUP_SECONDS` (2 s), without checking `readyToShoot`, until the button is released. The speeds are
+constants at the top of `RobotContainer`.
 
 - **Intake and shots overlap.** The comp feed shares the rollers with the L1 intake (`RunRollers.whenFree`), so L1
   during a shot, or a shot during L1, doesn't cancel the other. While both run, the intake drives the rollers; when
@@ -57,10 +56,10 @@ without any checks, so they are the fallback when R1 won't feed. The speeds are 
 | --- | --- |
 | Options (press) | Toggle the intake in/out (same as square in the normal layout) |
 | L1 (hold) | Intake, as in the normal layout. Also slows the robot while it is aiming (circle or R1) |
-| R1 (hold) | Decided when R1 is pressed. Past our trench (`FieldGeometry.beyondTrench()`): **pass** (hood fully open, `PASS_RPM`), turning the shooter (the robot's back) toward our alliance zone. Otherwise: flywheel and hood from the shot table for the distance to the hub, turning the shooter to the hub (with vision on). The left stick still drives. Feeds once aimed within `SHOOTING_ANGLE_TOLERANCE_DEG`, the hood and flywheel are at their targets and, for the hub shot, "Pose Confident" is true, all for 0.1 s (`ShotReadiness.waitUntilReady`, logged under `Shooter/Shot Ready/`). Once feeding, it keeps feeding until R1 is released |
+| R1 (hold) | Decided when R1 is pressed. Past our trench (`FieldGeometry.beyondTrench()`): **pass** (hood fully open, `PASS_RPM`), turning the shooter (the robot's back) toward our alliance zone. Otherwise: flywheel and hood from the shot table for the distance to the hub, turning the shooter to the hub (with vision on). The left stick still drives. Feeds after 2 s, aimed or not |
 | L2 (hold) | **Not bound** (commented out). When bound: flywheel speed follows how far L2 is pressed, 0 to `L2_SHOT_MAX_RPM` (5000). Hood closed |
-| Cross (hold) | Flywheel at `FIXED_SHOT_RPM` (2750). Hood closed. No aiming or checks |
-| Square (hold) | Pass: hood fully open, flywheel at `PASS_RPM` (4000). No aiming or checks |
+| Cross (hold) | Flywheel at `FIXED_SHOT_RPM` (2750). Hood closed. No aiming |
+| Square (hold) | Pass: hood fully open, flywheel at `PASS_RPM` (4000). No aiming |
 | Create (hold) | Run rollers, transfer, funnel and kicker backwards to clear a stuck ball. Cancels a running shot |
 | Circle (press) | Aim-at-hub mode on/off (`aimAtHubMode`). While on, the robot turns its **back** (the shooter) to the hub whenever it would otherwise drive normally (`aimAtHub`, "Aim At Hub", the same command as the `aim to hub` auto step): the left stick still drives, right-stick turning is ignored, R2 slows down to 10%. An R1 shot's aim or a D-pad move takes over while it runs, then the hub aim comes back by itself. Turned off on every disable |
 
