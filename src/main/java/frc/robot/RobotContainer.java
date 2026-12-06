@@ -48,6 +48,7 @@ import frc.robot.util.DashboardPublisher;
 import frc.robot.util.FieldGeometry;
 import frc.robot.util.ShotReadiness;
 import frc.robot.util.SysIdBindings;
+import frc.util.TunableNumber;
 
 /**
  * Creates the subsystems, the reusable commands, the PathPlanner named commands and the controller bindings.
@@ -120,6 +121,16 @@ public class RobotContainer {
 
     /** Cross shot: fixed flywheel speed (RPM). */
     public static final double FIXED_SHOT_RPM = 2750;
+
+    /**
+     * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here
+     * rather than from 0 (faster, and a smaller current spike). 0 turns idling off. See configureFlywheelIdle().
+     */
+    public static final double FLYWHEEL_IDLE_RPM = 2000;
+
+    /** {@link #FLYWHEEL_IDLE_RPM}, editable live from AdvantageScope. */
+    private static final TunableNumber flywheelIdleRpm =
+            new TunableNumber("Shooter/Flywheel Idle RPM", FLYWHEEL_IDLE_RPM);
     // #endregion
 
     // #region Premade commands (each get() builds a new command; grouped like configureCommands())
@@ -566,8 +577,9 @@ public class RobotContainer {
     }
 
     /**
-     * While teleop is enabled, makes {@link FlywheelSubsystem#holdIdleSpeed()} the flywheel's default command, so
-     * between shots the flywheel holds the idle speed instead of stopping. Teleop only: in auto it would override
+     * While teleop is enabled, makes {@link FlywheelSubsystem#holdIdleSpeed} the flywheel's default command, so
+     * between shots the flywheel holds {@link #FLYWHEEL_IDLE_RPM} (tunable live as "Shooter/Flywheel Idle RPM")
+     * instead of stopping. Teleop only: in auto it would override
      * "warm up shooter", which sets the speed without owning the flywheel. Skipped with {@link SysIdBindings#ENABLED},
      * since each SysId test has to start from a stopped flywheel.
      */
@@ -577,7 +589,8 @@ public class RobotContainer {
         }
         // Stops when cancelled (on disable too), or the idle target would stay set and spin the flywheel at the
         // next enable. A shot that interrupts it costs one loop (20 ms) of coasting before its own speed is sent.
-        Command idle = Commands.runEnd(flywheel::holdIdleSpeed, flywheel::stop, flywheel).withName("Flywheel Idle");
+        Command idle = Commands.runEnd(() -> flywheel.holdIdleSpeed(flywheelIdleRpm.get()), flywheel::stop, flywheel)
+                .withName("Flywheel Idle");
         new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
                 new StartEndCommand(() -> flywheel.setDefaultCommand(idle), flywheel::removeDefaultCommand)
                         .ignoringDisable(true));

@@ -6,18 +6,15 @@ import org.littletonrobotics.junction.Logger;
 
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.util.TunableNumber;
 
 /**
  * The shooter flywheel. {@link #setRPM} sets a target; {@link #periodic()} then sends the velocity setpoint every
- * loop with a feedforward that includes the acceleration from the previous setpoint. {@link #holdIdleSpeed()} holds
+ * loop with a feedforward that includes the acceleration from the previous setpoint. {@link #holdIdleSpeed} holds
  * the teleop idle speed between shots.
  */
 public class FlywheelSubsystem extends SubsystemBase {
     private final FlywheelIO io;
     private final FlywheelInputsAutoLogged inputs = new FlywheelInputsAutoLogged();
-
-    private final TunableNumber idleRpm = new TunableNumber("Shooter/Flywheel Idle RPM", FlywheelConstants.IDLE_RPM);
 
     /** 0 means stopped (no closed loop). */
     private double targetRPM = 0;
@@ -51,12 +48,13 @@ public class FlywheelSubsystem extends SubsystemBase {
     }
 
     /**
-     * Holds the idle speed ("Shooter/Flywheel Idle RPM", default {@link FlywheelConstants#IDLE_RPM}) so the next shot
-     * doesn't spin up from 0. While faster than that (right after a shot) it coasts down instead of braking, which
-     * would throw away the energy already in the wheel. {@link #atSpeed()} stays false while idling. Call every loop.
+     * Holds an idle speed so the next shot doesn't spin up from 0. While faster than that (right after a shot) it
+     * coasts down instead of braking, which would throw away the energy already in the wheel. {@link #atSpeed()} stays
+     * false while idling. Call every loop.
+     *
+     * @param rpm the idle speed (RPM); 0 or less lets the flywheel coast to a stop
      */
-    public void holdIdleSpeed() {
-        double rpm = idleRpm.get();
+    public void holdIdleSpeed(double rpm) {
         if (rpm <= 0 || (!idling && inputs.currentRPM > rpm)) {
             if (targetRPM > 0) {
                 stop();

@@ -22,7 +22,7 @@ Logging is AdvantageKit: real robot → `.wpilog` file + NetworkTables; simulati
 | `RackAndPinionSubsystem` | TalonFX 16 | `Intake/RackAndPinion` | Intake slide. 0 = in, negative = out (`FULL_TRAVEL_ROTATIONS = -34`). Stall → stops and refuses moves until `clearStall()` |
 | `Rollers` | TalonFX 14, 15 | `Intake/Rollers` | Intake rollers, duty cycle. Stall detection (`isStalled()`) is used by `RunRollers` to unjam |
 | `TransferSubsystem` | Spark Flex 23 (transfer) + TalonFX 17 (funnel) | (none) | Duty cycle only |
-| `FlywheelSubsystem` | TalonFX 19 (lead), 20 (follower) | `Shooter/Flywheel` | Velocity PID + `SimpleMotorFeedforward`. RPM from `FlywheelConstants.SHOT_TABLE` by distance. `holdIdleSpeed()` holds `IDLE_RPM` between teleop shots (default command) |
+| `FlywheelSubsystem` | TalonFX 19 (lead), 20 (follower) | `Shooter/Flywheel` | Velocity PID + `SimpleMotorFeedforward`. RPM from `FlywheelConstants.SHOT_TABLE` by distance. `holdIdleSpeed(rpm)` holds `RobotContainer.FLYWHEEL_IDLE_RPM` between teleop shots (default command) |
 | `HoodSubsystem` | TalonFX 18 (**ID not confirmed**) | `Shooter/Hood` | Position PID, 0 to `MAX_OPEN_HOOD_ROTATIONS`. Must home first (`HomeHood`) |
 | `KickerSubsystem` | Spark Flex 21 (lead), 22 (follower) | `Shooter/Kicker` | Fixed duty cycle (`KickerConstants.DUTY_CYCLE`) |
 

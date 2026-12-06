@@ -115,7 +115,7 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   ends when its first command ends, so racing a path against a short command cuts the path. `docs/CONTROLS.md`
   says which named commands end by themselves.
 - **In teleop the flywheel doesn't stop between shots.** Its default command (teleop only) holds
-  `FlywheelConstants.IDLE_RPM`, coasting down to it after a shot. `atSpeed()` is false while idling, so the idle
+  `RobotContainer.FLYWHEEL_IDLE_RPM`, coasting down to it after a shot. `atSpeed()` is false while idling, so the idle
   speed never counts as "ready to shoot".
 - `warm up shooter` sets the flywheel speed and ends right away; the flywheel keeps spinning until a shot's
   `FlywheelCommand` ends, and `Robot.autonomousExit()` stops it.
