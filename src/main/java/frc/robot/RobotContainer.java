@@ -105,7 +105,7 @@ public class RobotContainer {
     public static final double ROLLER_UNJAM_SECONDS = 0.2;
 
     /** Comp shots (configureCompBindings): seconds to spin up before feeding starts. */
-    public static final double COMP_SHOT_SPINUP_SECONDS = 2.0;
+    public static final double COMP_SHOT_SPINUP_SECONDS = 0.5;
     // #endregion
 
     // #region Comp shot settings
@@ -184,6 +184,7 @@ public class RobotContainer {
         configureNamedCommands();
         //configureMechanismBindings();
         configureDriveBindings();
+        configureFlywheelIdle();
         configureCompBindings();
     }
 
@@ -564,6 +565,24 @@ public class RobotContainer {
         driveController.povDownRight().whileTrue(new MinorAdjust(driveBase, AdjustmentDirection.BACK_RIGHT));
     }
 
+    /**
+     * While teleop is enabled, makes {@link FlywheelSubsystem#holdIdleSpeed()} the flywheel's default command, so
+     * between shots the flywheel holds the idle speed instead of stopping. Teleop only: in auto it would override
+     * "warm up shooter", which sets the speed without owning the flywheel. Skipped with {@link SysIdBindings#ENABLED},
+     * since each SysId test has to start from a stopped flywheel.
+     */
+    private static void configureFlywheelIdle() {
+        if (SysIdBindings.ENABLED) {
+            return;
+        }
+        // Stops when cancelled (on disable too), or the idle target would stay set and spin the flywheel at the
+        // next enable. A shot that interrupts it costs one loop (20 ms) of coasting before its own speed is sent.
+        Command idle = Commands.runEnd(flywheel::holdIdleSpeed, flywheel::stop, flywheel).withName("Flywheel Idle");
+        new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
+                new StartEndCommand(() -> flywheel.setDefaultCommand(idle), flywheel::removeDefaultCommand)
+                        .ignoringDisable(true));
+    }
+
     // #endregion
 
     /**
@@ -590,7 +609,7 @@ public class RobotContainer {
         // held during homing starts its shot as soon as homing ends.
         Trigger hoodNotHoming = new Trigger(() -> !hoodHoming.isScheduled());
 
-        driveController.options().onTrue(intakeButton.get());
+        driveController.triangle().onTrue(intakeButton.get());
 
         
         // Hold L1: intake. The comp shots share the rollers with it, so intaking and shooting can overlap.

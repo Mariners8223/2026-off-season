@@ -32,6 +32,11 @@ While the "intake" command runs, the top speed drops to 63% (`DriveCommand.slowS
 Automatic: when the robot is enabled and the hood isn't homed, `HomeHood` runs once
 (drives the hood closed until the current spikes, then zeroes the encoder).
 
+Automatic, both layouts: while teleop is enabled, the flywheel's default command ("Flywheel Idle") holds
+`FlywheelConstants.IDLE_RPM` (2000) between shots, so a shot spins up from there instead of from 0. After a shot it
+coasts down to the idle speed rather than braking. Tune it live as `Tuning/Shooter/Flywheel Idle RPM` (0 turns it
+off). Not in auto, and off when `SysIdBindings.ENABLED` is true.
+
 `SysIdBindings.ENABLED = true` adds: hold circle to run the four flywheel SysId tests.
 
 ## Competition bindings (`configureCompBindings()`)

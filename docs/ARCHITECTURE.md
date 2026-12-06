@@ -22,7 +22,7 @@ Logging is AdvantageKit: real robot → `.wpilog` file + NetworkTables; simulati
 | `RackAndPinionSubsystem` | TalonFX 16 | `Intake/RackAndPinion` | Intake slide. 0 = in, negative = out (`FULL_TRAVEL_ROTATIONS = -34`). Stall → stops and refuses moves until `clearStall()` |
 | `Rollers` | TalonFX 14, 15 | `Intake/Rollers` | Intake rollers, duty cycle. Stall detection (`isStalled()`) is used by `RunRollers` to unjam |
 | `TransferSubsystem` | Spark Flex 23 (transfer) + TalonFX 17 (funnel) | (none) | Duty cycle only |
-| `FlywheelSubsystem` | TalonFX 19 (lead), 20 (follower) | `Shooter/Flywheel` | Velocity PID + `SimpleMotorFeedforward`. RPM from `FlywheelConstants.SHOT_TABLE` by distance |
+| `FlywheelSubsystem` | TalonFX 19 (lead), 20 (follower) | `Shooter/Flywheel` | Velocity PID + `SimpleMotorFeedforward`. RPM from `FlywheelConstants.SHOT_TABLE` by distance. `holdIdleSpeed()` holds `IDLE_RPM` between teleop shots (default command) |
 | `HoodSubsystem` | TalonFX 18 (**ID not confirmed**) | `Shooter/Hood` | Position PID, 0 to `MAX_OPEN_HOOD_ROTATIONS`. Must home first (`HomeHood`) |
 | `KickerSubsystem` | Spark Flex 21 (lead), 22 (follower) | `Shooter/Kicker` | Fixed duty cycle (`KickerConstants.DUTY_CYCLE`) |
 
@@ -36,7 +36,8 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
 - `FieldGeometry.getShootingAngle()`: at the hub inside the alliance zone, otherwise halfway between the hub and the
   nearest trench.
 - `ShotReadiness.readyToShoot()`: aimed within `SHOOTING_ANGLE_TOLERANCE_DEG` (skipped with vision off), pose
-  confident (always true in auto), hood `atAngle()`, flywheel `atSpeed()`, all held for 0.1 s.
+  confident (always true in auto), hood `atAngle()`, flywheel `atSpeed()` (never true at the idle speed), all held
+  for 0.1 s.
 - `RunRollers.whenFree(rollers)`: a roller command that doesn't claim the rollers and only drives them while no other
   command owns them (the comp feed, so it doesn't cancel the L1 intake). `RunRollers` sends its output every loop.
 - `feed` = transfer + kicker + rollers. `cycleIntakeWhileShooting` moves the intake slide out and part way in over

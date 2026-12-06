@@ -38,6 +38,13 @@ public final class FlywheelConstants {
     /** The flywheel is "at speed" within this many RPM of the target. */
     public static final double RPM_TOLERANCE = 20;
 
+    /**
+     * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here
+     * rather than from 0 (faster, and a smaller current spike). Editable live as the "Shooter/Flywheel Idle RPM"
+     * tunable; 0 turns idling off.
+     */
+    public static final double IDLE_RPM = 2000;
+
     /** Each row: distance to the hub (meters), hood opening (0 = closed, 1 = fully open), flywheel RPM. */
     private static final double[][] SHOT_TABLE = {
             {3, 0.000, 2700},
