@@ -106,7 +106,7 @@ public class RobotContainer {
     public static final double ROLLER_UNJAM_SECONDS = 0.2;
 
     /** Comp shots (configureCompBindings): seconds to spin up before feeding starts. */
-    public static final double COMP_SHOT_SPINUP_SECONDS = 0.5;
+    public static final double COMP_SHOT_SPINUP_SECONDS = 2;
     // #endregion
 
     // #region Comp shot settings
@@ -120,7 +120,10 @@ public class RobotContainer {
     public static final double L2_SHOT_MAX_RPM = 5000;
 
     /** Cross shot: fixed flywheel speed (RPM). */
-    public static final double FIXED_SHOT_RPM = 2750;
+    public static final double FIXED_SHOT_RPM = 2780;
+
+    /** Circle shot (from the trench): fixed flywheel speed (RPM). */
+    public static final double CIRCLE_SHOT_RPM = 3000;
 
     /**
      * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here
@@ -154,6 +157,7 @@ public class RobotContainer {
     public static Supplier<Command> compShot;
     public static Supplier<Command> l2Shot;
     public static Supplier<Command> fixedShot;
+    public static Supplier<Command> circleShot;
     public static Supplier<Command> reverseFeed;
 
     // Comp layout (circle) and autos ("aim to hub")
@@ -380,6 +384,11 @@ public class RobotContainer {
         fixedShot = () ->
                 spinUpThenFeed(flywheelAtRPM(() -> FIXED_SHOT_RPM), hoodAtPercent(0))
                         .withName("Fixed Shot");
+
+        // Circle (from the trench). Flywheel at CIRCLE_SHOT_RPM; hood closed.
+        circleShot = () ->
+                spinUpThenFeed(flywheelAtRPM(() -> CIRCLE_SHOT_RPM), hoodAtPercent(0))
+                        .withName("Circle Shot");
 
         // Create. Runs everything that carries balls to the flywheel backwards (rollers, transfer and funnel,
         // kicker), to clear a stuck ball.
@@ -644,7 +653,8 @@ public class RobotContainer {
         // Hold create: run the feed backwards to clear a stuck ball.
         driveController.create().whileTrue(reverseFeed.get());
 
-        driveController.circle().onTrue(manualShoot.get());
+        // Hold circle: fixed-speed shot from the trench (CIRCLE_SHOT_RPM), no aiming.
+        driveController.circle().and(hoodNotHoming).whileTrue(circleShot.get());
 
         // Press circle: aim-at-hub mode on or off. While it's on, the robot turns its back (the shooter) to the hub
         // whenever the drivebase would otherwise run the normal drive command; the left stick still drives, right-stick

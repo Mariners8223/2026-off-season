@@ -27,6 +27,7 @@ public class RackAndPinionIOReal implements RackAndPinionIO {
                 RackAndPinionConstants.MOTOR_ID, RackAndPinionConstants.PID);
         pinionMotor.setCurrentLimits(RackAndPinionConstants.CURRENT_LIMIT, RackAndPinionConstants.CURRENT_THRESHOLD);
         applyTalonSoftLimits();
+        pinionMotor.setMotorIdleMode(true);
         pinionMotor.getMotor().getStatorCurrent().setUpdateFrequency(50);
         pinionMotor.setProfile(RackAndPinionConstants.PROFILE_CONSTRAINTS);
     }
@@ -37,8 +38,8 @@ public class RackAndPinionIOReal implements RackAndPinionIO {
     }
 
     @Override
-    public void extendTo(double position) {
-        pinionMotor.setReference(position, ControlMode.ProfiledPosition);
+    public void extendTo(double position, double pushVolts) {
+        pinionMotor.setReference(position, ControlMode.ProfiledPosition, pushVolts);
     }
 
     @Override

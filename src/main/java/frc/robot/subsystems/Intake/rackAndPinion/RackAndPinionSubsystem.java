@@ -47,27 +47,33 @@ public class RackAndPinionSubsystem extends SubsystemBase {
         io.resetAngleEncoder();
     }
 
-    /** Opens the intake to the open position (state OPEN). Does nothing while stalled. */
+    /**
+     * Opens the intake to the open position (state OPEN), pushing outward by
+     * {@link RackAndPinionConstants#HOLD_OUT_VOLTS} so it stays out. Does nothing while stalled.
+     */
     public void extend() {
-        if (moveTo(getOpenPosition())) {
+        if (moveTo(getOpenPosition(), -RackAndPinionConstants.HOLD_OUT_VOLTS)) {
             state = RackAndPinionState.OPEN;
         }
     }
 
     /**
-     * Moves the intake to a position (state HALF). Does nothing while stalled.
+     * Moves the intake to a position (state HALF), with no extra push. Does nothing while stalled.
      *
      * @param position the target (rotations, 0 = in, negative = out)
      */
     public void extendTo(double position) {
-        if (moveTo(position)) {
+        if (moveTo(position, 0)) {
             state = RackAndPinionState.HALF;
         }
     }
 
-    /** Pulls the intake all the way in (state CLOSE). Does nothing while stalled. */
+    /**
+     * Pulls the intake all the way in (state CLOSE), pushing inward by {@link RackAndPinionConstants#HOLD_IN_VOLTS}
+     * so it doesn't slide back out. Does nothing while stalled.
+     */
     public void retract() {
-        if (moveTo(0)) {
+        if (moveTo(0, RackAndPinionConstants.HOLD_IN_VOLTS)) {
             state = RackAndPinionState.CLOSE;
         }
     }
@@ -75,16 +81,17 @@ public class RackAndPinionSubsystem extends SubsystemBase {
     /**
      * Starts a profiled move and restarts the stall grace time.
      *
-     * @param position the target (rotations)
+     * @param position  the target (rotations)
+     * @param pushVolts extra volts on top of the PID (positive = inward, negative = outward)
      * @return false (and no move) while stalled, true otherwise
      */
-    private boolean moveTo(double position) {
+    private boolean moveTo(double position, double pushVolts) {
         if (isStalled) {
             return false;
         }
         inPositionControl = true;
         lastMoveStartTime = Timer.getFPGATimestamp();
-        io.extendTo(position);
+        io.extendTo(position, pushVolts);
         return true;
     }
 

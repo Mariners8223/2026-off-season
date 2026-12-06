@@ -21,11 +21,13 @@ public interface RackAndPinionIO {
     void resetAngleEncoder();
 
     /**
-     * Moves to a position along the motion profile.
+     * Moves to a position along the motion profile, with a constant extra voltage added to the PID output (during
+     * the move and while holding the position afterwards).
      *
-     * @param position the target (rotations)
+     * @param position  the target (rotations)
+     * @param pushVolts extra volts, positive = inward (toward 0), negative = outward; 0 for plain position control
      */
-    void extendTo(double position);
+    void extendTo(double position, double pushVolts);
 
     /**
      * Reads the sensors and updates the stall checks.

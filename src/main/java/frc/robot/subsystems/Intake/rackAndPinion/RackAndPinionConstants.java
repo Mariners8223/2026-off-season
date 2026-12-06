@@ -47,6 +47,16 @@ public final class RackAndPinionConstants {
     /** While intaking: the time each of the two wiggle moves gets before the next one is sent. */
     public static final double INTAKE_WIGGLE_HOLD_SECONDS = 0.5;
 
+    /**
+     * Extra volts pushing inward (toward 0) while the intake is sent in (retract), so it doesn't slowly slide out.
+     * Added on top of the position PID, so at rest it leans on the end instead of sagging off it. Keep it small:
+     * about 0.4 V stalled is ~12 A, well under STALL_CURRENT_AMPS.
+     */
+    public static final double HOLD_IN_VOLTS = 0.4;
+
+    /** Extra volts pushing outward while the intake is sent fully open (extend). Same idea as HOLD_IN_VOLTS. */
+    public static final double HOLD_OUT_VOLTS = 0.4;
+
     /** Within this many rotations of 0 the intake counts as closed (used by the square toggle). */
     public static final double CLOSED_TOLERANCE_ROTATIONS = 1.0;
 

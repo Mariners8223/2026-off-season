@@ -63,10 +63,10 @@ constants at the top of `RobotContainer`.
 | L1 (hold) | Intake, as in the normal layout. Also slows the robot while it is aiming (circle or R1) |
 | R1 (hold) | Decided when R1 is pressed. Past our trench (`FieldGeometry.beyondTrench()`): **pass** (hood fully open, `PASS_RPM`), turning the shooter (the robot's back) toward our alliance zone. Otherwise: flywheel and hood from the shot table for the distance to the hub, turning the shooter to the hub (with vision on). The left stick still drives. Feeds after 2 s, aimed or not |
 | L2 (hold) | **Not bound** (commented out). When bound: flywheel speed follows how far L2 is pressed, 0 to `L2_SHOT_MAX_RPM` (5000). Hood closed |
-| Cross (hold) | Flywheel at `FIXED_SHOT_RPM` (2750). Hood closed. No aiming |
+| Cross (hold) | Flywheel at `FIXED_SHOT_RPM` (2780). Hood closed. No aiming |
+| Circle (hold) | Flywheel at `CIRCLE_SHOT_RPM` (3000), for shooting from the trench. Hood closed. No aiming |
 | Square (hold) | Pass: hood fully open, flywheel at `PASS_RPM` (4000). No aiming |
 | Create (hold) | Run rollers, transfer, funnel and kicker backwards to clear a stuck ball. Cancels a running shot |
-| Circle (press) | Aim-at-hub mode on/off (`aimAtHubMode`). While on, the robot turns its **back** (the shooter) to the hub whenever it would otherwise drive normally (`aimAtHub`, "Aim At Hub", the same command as the `aim to hub` auto step): the left stick still drives, right-stick turning is ignored, R2 slows down to 10%. An R1 shot's aim or a D-pad move takes over while it runs, then the hub aim comes back by itself. Turned off on every disable |
 
 With vision on, R1's hub shot reads the distance to the hub every loop from the fused pose. The shot table in
 `FlywheelConstants` covers 3 m to 5 m; closer or farther uses the nearest end of the table. With vision off, the
