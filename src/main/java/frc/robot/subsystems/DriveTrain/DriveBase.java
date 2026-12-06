@@ -48,6 +48,9 @@ public class DriveBase extends SubsystemBase {
     /** Wheels are never asked to go faster than this (meters per second). */
     private static final double MAX_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
 
+    /** {@link #getAngleToPoseFuture} aims from where the robot will be this many seconds from now. */
+    private static final double AIM_LOOKAHEAD_SECONDS = 0.04;
+
     /** Front left, front right, back left, back right. */
     private final SwerveModule[] modules = new SwerveModule[4];
 
@@ -327,14 +330,23 @@ public class DriveBase extends SubsystemBase {
         return angleToTarget.getRadians();
     }
 
+    /**
+     * Gets the field direction to a point from where the robot will be {@link #AIM_LOOKAHEAD_SECONDS} from now at its
+     * current speed, so aiming while driving doesn't lag behind.
+     *
+     * @param pose the point on the field (its rotation is ignored)
+     * @return the angle of the line from the predicted robot position to the point (radians, field frame)
+     */
+    public double getAngleToPoseFuture(Pose2d pose) {
+        // getChassisSpeeds() is robot-relative; rotate it into the field frame before adding it to the field pose.
+        ChassisSpeeds speeds = getChassisSpeeds();
+        Translation2d fieldVelocity =
+                new Translation2d(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond).rotateBy(getHeading());
+        Translation2d futurePosition = getPose().getTranslation().plus(fieldVelocity.times(AIM_LOOKAHEAD_SECONDS));
 
-    public double getAngleToPoseFuture(Pose2d pose){
-        Rotation2d angleToTarget = new Rotation2d(
-                pose.getX() - (getPose().getX() + getChassisSpeeds().vxMetersPerSecond * 0.04),
-                pose.getY() - (getPose().getY() + getChassisSpeeds().vyMetersPerSecond * 0.04)
-        );
-        return angleToTarget.getRadians();
+        return pose.getTranslation().minus(futurePosition).getAngle().getRadians();
     }
+
     /**
      * Adds a vision pose to the pose estimator.
      *

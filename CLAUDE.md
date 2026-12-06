@@ -46,7 +46,7 @@ src/main/java/frc/
     subsystems/DriveTrain/         DriveBase (swerve + pose estimator) and SwerveModules/
     subsystems/Intake/             rackAndPinion/ (intake slide), Rollers/, transfer/ (transfer + funnel)
     subsystems/Shooter/            flywheel/, hood/, kicker/
-    subsystems/Vision/             PhotonVision cameras (currently OFF: VisionConstants.VISION_ENABLED)
+    subsystems/Vision/             PhotonVision camera (on: VisionConstants.VISION_ENABLED)
     util/                          AutoSelector, DashboardPublisher, FieldGeometry, ShotReadiness, SysIdBindings
   util/
     MarinersController/            the motor library (TalonFX, Spark, sim motor, ControllerMaster)
@@ -95,14 +95,19 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   (`RobotContainer.driveBase`, `RobotContainer.xLockWhileShooting`, ...).
 - **Circle** is bound three times: `feed` (Manual Shot Feed), the X-lock `RunCommand`, and the flywheel SysId when
   `SysIdBindings.ENABLED` is true. Binding order in the constructor matters. In the comp layout
-  (`configureCompBindings()`) circle instead toggles pointing the shooter (the robot's back) at the hub
-  (`aimAtHub`).
+  (`configureCompBindings()`) circle instead toggles `aimAtHubMode`: a trigger re-schedules `aimAtHub` whenever the
+  drivebase is back on its default command, so an R1 aim or a D-pad move doesn't turn the mode off.
+- **Comp shots don't own the rollers.** `compFeed()` uses `RunRollers.whenFree`, which only drives the rollers while
+  no command owns them, so the L1 intake and a shot can run together. A command group owns every subsystem it uses
+  from the moment it starts, so "the shot owns the transfer" doesn't mean it is feeding; `xLockWhileShooting` does.
+- The hood homing that runs on enable is kept in `RobotContainer.hoodHoming`; the comp shot buttons wait for it.
 - **The shooter is on the robot's back.** Every aim angle in `FieldGeometry` (`shooterAngleToHub`,
   `getShootingAngle`, `shooterAngleToAllianceZone`) points the back at the target, not the front.
 - `ShotReadiness.readyToShoot()` is called by the dashboard every loop **and** by the R1 trigger and
   `shootWhenReady`. They all share one 0.1 s debouncer.
-- `VisionConstants.VISION_ENABLED = false`. The pose then comes only from odometry, `FieldGeometry.distanceFromHub()`
-  returns `MANUAL_SHOOTING_DISTANCE`, and shoot doesn't aim (`aimWhileShooting()` is `Commands.none()`).
+- `VisionConstants.VISION_ENABLED = true` (one camera). Turning it off changes shooting: the pose then comes only from
+  odometry, `FieldGeometry.distanceFromHub()` returns `MANUAL_SHOOTING_DISTANCE`, and shoot doesn't aim
+  (`aimWhileShooting()` is `Commands.none()`).
 - `DriveCommand.slowSpeed()` / `fullSpeed()` change **static** top speeds. The "intake" command uses them, and
   every new `DriveCommand` resets them to full speed.
 - **PathPlanner groups**: a named command that never ends (`intake`, `warm up shooter bump`, anything without a

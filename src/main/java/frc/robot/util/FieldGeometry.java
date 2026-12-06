@@ -53,7 +53,12 @@ public final class FieldGeometry {
         return RobotContainer.driveBase.getAngleToPose(hubPose());
     }
 
-    private static double angleToHubFuture(){
+    /**
+     * Gets the field angle to the hub from where the robot will be in a moment (see DriveBase.getAngleToPoseFuture).
+     *
+     * @return the angle (radians)
+     */
+    private static double angleToHubFuture() {
         return RobotContainer.driveBase.getAngleToPoseFuture(hubPose());
     }
 
@@ -77,9 +82,12 @@ public final class FieldGeometry {
      * @return the field angle (radians, -pi to pi)
      */
     public static double getShootingAngle() {
+        double hubAngle = angleToHub();
+        // Halfway is taken along the short way around: a plain (a + b) / 2 points the opposite way when the two
+        // angles are on either side of +-pi (blue alliance, robot below the hub in the neutral zone).
         double targetAngle = inAllianceZone()
-                ? angleToHub()
-                : (getAngleToNearestTrench() + angleToHub()) / 2;
+                ? hubAngle
+                : hubAngle + MathUtil.angleModulus(getAngleToNearestTrench() - hubAngle) / 2;
         return MathUtil.angleModulus(targetAngle + Math.PI);
     }
 

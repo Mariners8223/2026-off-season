@@ -1,11 +1,15 @@
 package frc.robot.util;
 
+import java.util.function.DoubleSupplier;
+
 import org.littletonrobotics.junction.Logger;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Constants;
 import frc.robot.RobotContainer;
 import frc.robot.subsystems.Vision.VisionConstants;
@@ -14,7 +18,10 @@ import frc.robot.subsystems.Vision.VisionConstants;
 public final class ShotReadiness {
     private ShotReadiness() {}
 
-    private static final Debouncer readyToShootDebouncer = new Debouncer(0.1, DebounceType.kRising);
+    /** Everything must have been ready this long before it counts. */
+    private static final double READY_DEBOUNCE_SECONDS = 0.1;
+
+    private static final Debouncer readyToShootDebouncer = new Debouncer(READY_DEBOUNCE_SECONDS, DebounceType.kRising);
 
     /**
      * Checks that the robot is aimed, the pose is trusted (always in auto) and the hood and flywheel are ready, and
@@ -27,19 +34,55 @@ public final class ShotReadiness {
      * @return true once everything has been ready for 0.1 s
      */
     public static boolean readyToShoot() {
+        return readyToShootDebouncer.calculate(isReady(FieldGeometry.getShootingAngle(), VisionConstants.VISION_ENABLED,
+                true, "Shooter/Aim Error deg", "Shooter/Ready/"));
+    }
+
+    /**
+     * Builds a command that ends once a shot has been ready for 0.1 s: aimed at aimAngleRad (if checkAim), the pose
+     * trusted (if checkPose; always in auto), and the hood and flywheel at their targets. Each run starts a fresh
+     * debounce (readyToShoot()'s debouncer is shared with the dashboard, which checks a different angle). Logs each
+     * part under "Shooter/Shot Ready/" while it runs.
+     *
+     * @param aimAngleRad the heading the robot must face (field, radians), read every loop
+     * @param checkAim    false to skip the aim check (when the shot doesn't aim)
+     * @param checkPose   false to skip the pose check (when the shot depends only on the heading, not the position)
+     * @return the command
+     */
+    public static Command waitUntilReady(DoubleSupplier aimAngleRad, boolean checkAim, boolean checkPose) {
+        Debouncer debouncer = new Debouncer(READY_DEBOUNCE_SECONDS, DebounceType.kRising);
+        return Commands.sequence(
+                // Restarts the debounce: it would otherwise still count the time since the end of the last shot.
+                Commands.runOnce(() -> debouncer.calculate(false)),
+                Commands.waitUntil(() -> debouncer.calculate(isReady(aimAngleRad.getAsDouble(), checkAim, checkPose,
+                        "Shooter/Shot Ready/Aim Error deg", "Shooter/Shot Ready/"))));
+    }
+
+    /**
+     * Checks, without debouncing, whether a shot can be fed now, and logs the aim error and each part.
+     *
+     * @param aimAngleRad    the heading the robot must face (field, radians)
+     * @param checkAim       false to treat the robot as aimed
+     * @param checkPose      false to treat the pose as trusted
+     * @param aimErrorKey    the log key for the aim error (degrees)
+     * @param readyKeyPrefix the log key prefix for each part ("Aimed", "Pose OK", "Hood", "Flywheel")
+     * @return true if everything is ready
+     */
+    private static boolean isReady(double aimAngleRad, boolean checkAim, boolean checkPose, String aimErrorKey,
+                                   String readyKeyPrefix) {
         double aimErrorDeg = Math.toDegrees(MathUtil.angleModulus(
-                FieldGeometry.getShootingAngle() - RobotContainer.driveBase.getHeading().getRadians()));
-        boolean aimed = !VisionConstants.VISION_ENABLED || Math.abs(aimErrorDeg) < Constants.SHOOTING_ANGLE_TOLERANCE_DEG;
-        boolean poseOk = DriverStation.isAutonomous() || RobotContainer.vision.isPoseConfident();
+                aimAngleRad - RobotContainer.driveBase.getHeading().getRadians()));
+        boolean aimed = !checkAim || Math.abs(aimErrorDeg) < Constants.SHOOTING_ANGLE_TOLERANCE_DEG;
+        boolean poseOk = !checkPose || DriverStation.isAutonomous() || RobotContainer.vision.isPoseConfident();
         boolean hoodReady = RobotContainer.hood.atAngle();
         boolean flywheelReady = RobotContainer.flywheel.atSpeed();
 
-        Logger.recordOutput("Shooter/Aim Error deg", aimErrorDeg);
-        Logger.recordOutput("Shooter/Ready/Aimed", aimed);
-        Logger.recordOutput("Shooter/Ready/Pose OK", poseOk);
-        Logger.recordOutput("Shooter/Ready/Hood", hoodReady);
-        Logger.recordOutput("Shooter/Ready/Flywheel", flywheelReady);
+        Logger.recordOutput(aimErrorKey, aimErrorDeg);
+        Logger.recordOutput(readyKeyPrefix + "Aimed", aimed);
+        Logger.recordOutput(readyKeyPrefix + "Pose OK", poseOk);
+        Logger.recordOutput(readyKeyPrefix + "Hood", hoodReady);
+        Logger.recordOutput(readyKeyPrefix + "Flywheel", flywheelReady);
 
-        return readyToShootDebouncer.calculate(aimed && poseOk && hoodReady && flywheelReady);
+        return aimed && poseOk && hoodReady && flywheelReady;
     }
 }

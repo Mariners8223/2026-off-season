@@ -11,16 +11,14 @@ import frc.robot.Robot;
 import frc.robot.RobotContainer;
 import frc.robot.subsystems.DriveTrain.DriveBase;
 import frc.robot.subsystems.DriveTrain.DriveBaseConstants;
-import frc.robot.subsystems.DriveTrain.SwerveModules.DevBotConstants;
 
 /**
- * Field-relative driving with the left stick while a PID turns the robot to a target heading. Holding R2 slows down
- * (down to 10% speed). While {@link RobotContainer#xLockWhileShooting} is true and the left stick is centered, the
- * wheels lock in an X. Stops the robot when it ends.
+ * Field-relative driving with the left stick while a PID turns the robot to a target heading. The top speed is
+ * DriveCommand's current one (so intaking slows it down too), and holding R2 slows down further (down to 10%). While
+ * {@link RobotContainer#xLockWhileShooting} is true and the left stick is centered, the wheels lock in an X. Stops
+ * the robot when it ends.
  */
 public class AimDriving extends Command {
-    private static final double MAX_WHEEL_SPEED = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
-
     private final DriveBase driveBase;
     private final CommandPS5Controller controller;
 
@@ -82,8 +80,8 @@ public class AimDriving extends Command {
             return;
         }
 
-        xSpeed *= speedMultiplier * MAX_WHEEL_SPEED;
-        ySpeed *= speedMultiplier * MAX_WHEEL_SPEED;
+        xSpeed *= speedMultiplier * DriveCommand.getMaxWheelSpeed();
+        ySpeed *= speedMultiplier * DriveCommand.getMaxWheelSpeed();
 
         ChassisSpeeds fieldRelativeSpeeds = new ChassisSpeeds(xSpeed, ySpeed,
                 thetaController.calculate(driveBase.getPose().getRotation().getRadians()));

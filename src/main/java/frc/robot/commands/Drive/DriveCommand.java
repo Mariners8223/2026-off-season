@@ -30,6 +30,11 @@ public class DriveCommand extends Command {
     /** The turn rate that spins the wheels at {@link #maxWheelSpeed}. */
     private static double maxOmegaRadPerSec;
 
+    // Full speed until something slows it down (AimDriving reads the top speed before any DriveCommand may exist).
+    static {
+        fullSpeed();
+    }
+
     private final DriveBase driveBase;
     private final CommandPS5Controller controller;
 
@@ -74,6 +79,16 @@ public class DriveCommand extends Command {
     public static void fullSpeed() {
         maxWheelSpeed = DevBotConstants.MAX_WHEEL_LINEAR_VELOCITY;
         maxOmegaRadPerSec = maxWheelSpeed / DRIVE_BASE_RADIUS_METERS;
+    }
+
+    /**
+     * Gets the current top driving speed, so AimDriving slows down while intaking too.
+     *
+     * @return the top wheel speed (meters per second): full speed, or {@link #SLOW_SPEED_FRACTION} of it while
+     *         intaking
+     */
+    public static double getMaxWheelSpeed() {
+        return maxWheelSpeed;
     }
 
     /** Drives from the sticks (field-relative, flipped for red). While feeding a shot with the sticks still, holds the wheels in an X instead. */
