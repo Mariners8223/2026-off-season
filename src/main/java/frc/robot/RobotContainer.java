@@ -644,15 +644,17 @@ public class RobotContainer {
         // Hold create: run the feed backwards to clear a stuck ball.
         driveController.create().whileTrue(reverseFeed.get());
 
+        driveController.circle().onTrue(manualShoot.get());
+
         // Press circle: aim-at-hub mode on or off. While it's on, the robot turns its back (the shooter) to the hub
         // whenever the drivebase would otherwise run the normal drive command; the left stick still drives, right-stick
         // turning is ignored. An R1 shot's aim or a D-pad move takes over for as long as it runs, then the hub aim
         // comes back by itself.
         Command circleAim = aimAtHub.get();
-        driveController.circle().onTrue(Commands.runOnce(() -> {
-            aimAtHubMode = !aimAtHubMode;
-            if (!aimAtHubMode) circleAim.cancel();
-        }));
+        // driveController.circle().onTrue(Commands.runOnce(() -> {
+        //     aimAtHubMode = !aimAtHubMode;
+        //     if (!aimAtHubMode) circleAim.cancel();
+        // }));
         new Trigger(() -> aimAtHubMode && driveBase.getCurrentCommand() != null
                 && driveBase.getCurrentCommand() == driveBase.getDefaultCommand())
                 .onTrue(circleAim);
