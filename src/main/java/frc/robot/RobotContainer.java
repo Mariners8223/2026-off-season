@@ -126,7 +126,7 @@ public class RobotContainer {
     public static final double L2_SHOT_MAX_RPM = 5000;
 
     /** Cross shot: fixed flywheel speed (RPM). */
-    public static final double FIXED_SHOT_RPM = 2780;
+    public static final double FIXED_SHOT_RPM = 2730;
 
     /** Circle shot (from the trench): fixed flywheel speed (RPM). */
     public static final double CIRCLE_SHOT_RPM = 3000;
@@ -135,7 +135,7 @@ public class RobotContainer {
      * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here
      * rather than from 0 (faster, and a smaller current spike). 0 turns idling off. See configureFlywheelIdle().
      */
-    public static final double FLYWHEEL_IDLE_RPM = 2000;
+    public static final double FLYWHEEL_IDLE_RPM = 000;
 
     /** {@link #FLYWHEEL_IDLE_RPM}, editable live from AdvantageScope. */
     private static final TunableNumber flywheelIdleRpm =

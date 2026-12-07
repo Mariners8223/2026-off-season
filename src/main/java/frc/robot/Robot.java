@@ -49,6 +49,7 @@ public class Robot extends LoggedRobot {
         if (isReal()) {
             Logger.addDataReceiver(new WPILOGWriter());
             Logger.addDataReceiver(new NT4Publisher());
+
         } else if (Constants.ROBOT_TYPE != Constants.RobotType.REPLAY) {
             Logger.addDataReceiver(new NT4Publisher()); // plain simulation: publish to NetworkTables for AdvantageScope
         } else {

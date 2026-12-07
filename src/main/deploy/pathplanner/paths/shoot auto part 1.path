@@ -8,8 +8,8 @@
       },
       "prevControl": null,
       "nextControl": {
-        "x": 7.138765933369755,
-        "y": 0.4921523178807956
+        "x": 7.529486754966888,
+        "y": 0.6228311258278154
       },
       "isLocked": false,
       "linkedName": null
@@ -20,8 +20,8 @@
         "y": 3.3332064017660037
       },
       "prevControl": {
-        "x": 7.335888520971303,
-        "y": 0.29855408388521054
+        "x": 7.916683222958058,
+        "y": 0.017836644591610717
       },
       "nextControl": null,
       "isLocked": false,
@@ -29,10 +29,6 @@
     }
   ],
   "rotationTargets": [
-    {
-      "waypointRelativePos": 0.0,
-      "rotationDegrees": 90.0
-    },
     {
       "waypointRelativePos": 0.553672316384177,
       "rotationDegrees": 78.28635862575594
