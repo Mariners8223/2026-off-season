@@ -16,7 +16,7 @@ public final class RackAndPinionConstants {
     public static final int CURRENT_THRESHOLD = 40;
 
     /** Full travel of the rack-and-pinion (rotations). This is the motor's soft limit, not how far it opens. */
-    public static final double FULL_TRAVEL_ROTATIONS = -34;
+    public static final double FULL_TRAVEL_ROTATIONS = -33;
 
     /**
      * HOW FAR THE INTAKE OPENS, as a fraction of full travel: 1.0 = all the way out (FULL_TRAVEL_ROTATIONS),
@@ -30,7 +30,7 @@ public final class RackAndPinionConstants {
      * between fully open and 30% of the way in. Change this to set it permanently. To try values live, edit
      * "/Tuning/Intake/Shooting Cycle Fraction" in AdvantageScope (Tuning Mode), then copy the value back here.
      */
-    public static final double SHOOTING_CYCLE_FRACTION = 0.4;
+    public static final double SHOOTING_CYCLE_FRACTION = 0.3;
 
     /** While cycling during shooting: the wait after moving fully open. */
     public static final double CYCLE_OPEN_HOLD_SECONDS = 0.5;
@@ -42,7 +42,7 @@ public final class RackAndPinionConstants {
      * While intaking (SlightlyOpenAndCloseIntake): the intake rocks between fully open and this fraction of open
      * (0.75 = 75% of the way out).
      */
-    public static final double INTAKE_WIGGLE_FRACTION = 0.75;
+    public static final double INTAKE_WIGGLE_FRACTION = 0.7;
 
     /** While intaking: the time each of the two wiggle moves gets before the next one is sent. */
     public static final double INTAKE_WIGGLE_HOLD_SECONDS = 0.5;
@@ -52,7 +52,7 @@ public final class RackAndPinionConstants {
      * fraction of open: 0.85 = it rocks between fully open and 85% of the way out. Smaller = bigger moves. To try
      * values live, edit "/Tuning/Intake/Agitate Fraction" in AdvantageScope (Tuning Mode), then copy the value back.
      */
-    public static final double AGITATE_FRACTION = 0.85;
+    public static final double AGITATE_FRACTION = 0.8;
 
     /** While agitating: the time each of the two moves gets before the next one is sent. */
     public static final double AGITATE_HOLD_SECONDS = 0.4;

@@ -121,7 +121,7 @@ public class RobotContainer {
 
     // #region Comp shot settings
     /** Pass (square, and R1 past the trench): flywheel speed (RPM). */
-    public static final double PASS_RPM = 6000;
+    public static final double PASS_RPM = 4000;
 
     /** Pass (square, and R1 past the trench): hood opening, 0 (closed) to 1 (fully open). */
     public static final double PASS_HOOD_PERCENT = 1;
@@ -592,7 +592,7 @@ public class RobotContainer {
         
         );
         NamedCommands.registerCommand("eject", outtake.get().withTimeout(1));
-        NamedCommands.registerCommand("warm up shooter", warmUpShooter.get());
+        NamedCommands.registerCommand("warm up shooter", fixedShot.get().withTimeout(15));
         NamedCommands.registerCommand("warm up shooter bump", warmUpShooterForBump.get());
         NamedCommands.registerCommand("warm up shooter trench", warmUpShooterForTrench.get());
         NamedCommands.registerCommand("start rollers", startRollers.get());
@@ -760,6 +760,7 @@ public class RobotContainer {
         //     aimAtHubMode = !aimAtHubMode;
         //     if (!aimAtHubMode) circleAim.cancel();
         // }));
+
         new Trigger(() -> aimAtHubMode && driveBase.getCurrentCommand() != null
                 && driveBase.getCurrentCommand() == driveBase.getDefaultCommand())
                 .onTrue(circleAim);
