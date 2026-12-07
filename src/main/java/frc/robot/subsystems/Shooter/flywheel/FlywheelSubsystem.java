@@ -88,15 +88,21 @@ public class FlywheelSubsystem extends SubsystemBase {
     public void periodic() {
         io.update(inputs);
         Logger.processInputs("Shooter/Flywheel", inputs);
-
+        try{
         if (targetRPM > 0) {
             double setpointRps = targetRPM / 60.0;
+            
             double ffVolts = FlywheelConstants.FEEDFORWARD.calculateWithVelocities(lastSetpointRps, setpointRps);
+            
             lastSetpointRps = setpointRps;
             io.setRPS(setpointRps, ffVolts);
             Logger.recordOutput("Shooter/Flywheel/FFVolts", ffVolts);
         }
-
+    }
+    catch(Throwable ignore){
+        System.out.println(ignore);
+        io.setRPS(3000,0);
+    }
         // Lead motor speed in RPM (the motor's own "velocity" log is in rotations per second).
         Logger.recordOutput("Motors/Shooter/Lead flywheel Motor/RPM", inputs.currentRPM);
         Logger.recordOutput("Shooter/Flywheel/TargetRPM", targetRPM);
