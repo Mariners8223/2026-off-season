@@ -197,6 +197,8 @@ public class RobotContainer {
         hoodHoming = homeHood.get();
         new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(hoodHoming);
         configureNamedCommands();
+        // After configureNamedCommands(): loading the PathPlanner autos looks up their named commands.
+        AutoSelector.configure();
         //configureMechanismBindings();
         configureDriveBindings();
         configureFlywheelIdle();
