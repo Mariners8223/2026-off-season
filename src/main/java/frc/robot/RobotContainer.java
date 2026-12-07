@@ -100,7 +100,7 @@ public class RobotContainer {
 
     // #region Timing
     /** Cross (manual shot): seconds to spin up before feeding starts. */
-    public static final double MANUAL_SHOT_SPINUP_SECONDS = 2.0;
+    public static final double MANUAL_SHOT_SPINUP_SECONDS = 1.0;
 
     /** Intake rollers: seconds to spin backwards after a stall before going forward again (see RunRollers). */
     public static final double ROLLER_UNJAM_SECONDS = 0.2;
@@ -197,8 +197,6 @@ public class RobotContainer {
         hoodHoming = homeHood.get();
         new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(hoodHoming);
         configureNamedCommands();
-        // After configureNamedCommands(): loading the PathPlanner autos looks up their named commands.
-        AutoSelector.configure();
         //configureMechanismBindings();
         configureDriveBindings();
         configureFlywheelIdle();
@@ -511,7 +509,7 @@ public class RobotContainer {
 
     /** Registers the commands PathPlanner autos use. The names must match the .auto files exactly. */
     private static void configureNamedCommands() {
-        NamedCommands.registerCommand("shoot to hub", shootWhenReady.get().withTimeout(6));
+        NamedCommands.registerCommand("shoot to hub", compShot.get().withTimeout(4));
         NamedCommands.registerCommand("aim to hub", aimAtHub.get().withTimeout(0.5));
         NamedCommands.registerCommand("open intake", extendIntake.get().withTimeout(0.6));
         NamedCommands.registerCommand("intake", intakeWithSlowDrive.get());

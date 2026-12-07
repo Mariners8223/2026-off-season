@@ -11,21 +11,28 @@
           }
         },
         {
-          "type": "path",
+          "type": "parallel",
           "data": {
-            "pathName": "shoot auto part 1"
+            "commands": [
+              {
+                "type": "named",
+                "data": {
+                  "name": "intake"
+                }
+              },
+              {
+                "type": "path",
+                "data": {
+                  "pathName": "shoot auto part 1"
+                }
+              }
+            ]
           }
         },
         {
           "type": "path",
           "data": {
-            "pathName": "shoot auto part 2 eject"
-          }
-        },
-        {
-          "type": "named",
-          "data": {
-            "name": "aim to hub"
+            "pathName": "shoot auto part 2"
           }
         },
         {
@@ -41,7 +48,7 @@
               {
                 "type": "wait",
                 "data": {
-                  "waitTime": 3.0
+                  "waitTime": 5.0
                 }
               }
             ]
@@ -51,12 +58,6 @@
           "type": "path",
           "data": {
             "pathName": "shoot auto part 3"
-          }
-        },
-        {
-          "type": "named",
-          "data": {
-            "name": "aim to hub"
           }
         },
         {
