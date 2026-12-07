@@ -11,9 +11,15 @@
           }
         },
         {
-          "type": "parallel",
+          "type": "deadline",
           "data": {
             "commands": [
+              {
+                "type": "path",
+                "data": {
+                  "pathName": "shoot auto part 1 intake"
+                }
+              },
               {
                 "type": "named",
                 "data": {
@@ -21,9 +27,9 @@
                 }
               },
               {
-                "type": "path",
+                "type": "named",
                 "data": {
-                  "pathName": "shoot auto part 1"
+                  "name": "home hood"
                 }
               }
             ]
