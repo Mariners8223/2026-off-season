@@ -94,6 +94,13 @@ Registered in `RobotContainer.configureNamedCommands()`. The names must match th
 when the step ends) or a **race**, never a **parallel** group, which waits for every command and so never ends.
 A race ends as soon as any of its commands ends, so a race with `eject` stops the path after 1 s.
 
+A path needs every subsystem its event markers use, so it can't share a group with a command that uses one of them:
+the auto fails to load ("Skipping broken auto ... cannot require the same subsystems" in the console) and is left out
+of the chooser. For example, a path with a `start rollers` / `stop rollers` marker can't be grouped with `intake`,
+`eject` or `start rollers`. Put that command on the path as a marker instead. Markers that share a subsystem replace
+each other: the later one cancels the earlier one. `shoot auto part 1 eject` and `shoot auto part 2 eject` are copies
+made this way.
+
 ## Dashboard
 
 - Auto chooser `chooser` and side chooser `sideChooser` (right = as drawn, left = mirrored). While disabled, the

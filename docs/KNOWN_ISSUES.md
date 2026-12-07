@@ -14,6 +14,12 @@ on the robot yet.
      timeout, and it was in a `race` group.
 
    Those groups are now `deadline` groups with the path first. Run each auto once and check it finishes.
+   - `delay` and `collect nz - shoot - repeat` didn't load at all (fixed 2026-12-07): `eject` was grouped with a path
+     whose roller markers also need the rollers. `eject` is now a marker at the start of the copies
+     `shoot auto part 1 eject` / `shoot auto part 2 eject`. In `delay`, the path's `start rollers` marker (about
+     0.8 s in) now cuts the eject short instead of the 1 s timeout. Both now load in simulation; check on the robot
+     that they eject and collect as meant. Path changes in the GUI don't reach the copies except through the linked
+     waypoints, so edit both.
 2. **Intake while intaking (L1 / the `intake` auto command)** now rocks between 75% and fully open, as
    `SlightlyOpenAndCloseIntake` was meant to. Before, it just stayed open. Tune `INTAKE_WIGGLE_FRACTION` and
    `INTAKE_WIGGLE_HOLD_SECONDS` in `RackAndPinionConstants`. To go back to "just open", set the fraction to 1.

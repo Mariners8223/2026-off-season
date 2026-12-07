@@ -9,19 +9,19 @@
       "prevControl": null,
       "nextControl": {
         "x": 3.217086092715231,
-        "y": 0.9616280353200849
+        "y": 0.9616280353200848
       },
       "isLocked": false,
       "linkedName": "delay part 1 start"
     },
     {
       "anchor": {
-        "x": 3.134806843267108,
-        "y": 0.5599116997792499
+        "x": 2.8451536643026,
+        "y": 0.8937352245862882
       },
       "prevControl": {
-        "x": 2.5782119205298013,
-        "y": 0.9132284768211933
+        "x": 2.2885587415652933,
+        "y": 1.2470520016282316
       },
       "nextControl": null,
       "isLocked": false,
@@ -42,7 +42,7 @@
   },
   "goalEndState": {
     "velocity": 0,
-    "rotation": 66.18134950026618
+    "rotation": -113.25828174558886
   },
   "reversed": false,
   "folder": "delayed auto",

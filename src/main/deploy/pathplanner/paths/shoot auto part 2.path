@@ -8,20 +8,20 @@
       },
       "prevControl": null,
       "nextControl": {
-        "x": 7.437527593818984,
-        "y": -0.17576158940397413
+        "x": 7.040654058313632,
+        "y": -0.035421591804569275
       },
       "isLocked": false,
       "linkedName": "shoot auto part 1 end"
     },
     {
       "anchor": {
-        "x": 3.134806843267108,
-        "y": 0.5599116997792499
+        "x": 2.8451536643026,
+        "y": 0.8937352245862882
       },
       "prevControl": {
-        "x": 4.964310154525389,
-        "y": 0.5550717439293613
+        "x": 4.6605831363278165,
+        "y": 0.5506619385342799
       },
       "nextControl": null,
       "isLocked": false,
@@ -63,7 +63,7 @@
   },
   "goalEndState": {
     "velocity": 0,
-    "rotation": 66.18134950026618
+    "rotation": -113.25828174558886
   },
   "reversed": false,
   "folder": "shoot auto paths",
