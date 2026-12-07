@@ -121,7 +121,7 @@ public class RobotContainer {
 
     // #region Comp shot settings
     /** Pass (square, and R1 past the trench): flywheel speed (RPM). */
-    public static final double PASS_RPM = 4000;
+    public static final double PASS_RPM = 6000;
 
     /** Pass (square, and R1 past the trench): hood opening, 0 (closed) to 1 (fully open). */
     public static final double PASS_HOOD_PERCENT = 1;
