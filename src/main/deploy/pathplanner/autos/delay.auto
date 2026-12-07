@@ -23,9 +23,22 @@
           }
         },
         {
-          "type": "path",
+          "type": "deadline",
           "data": {
-            "pathName": "shoot auto part 1 eject"
+            "commands": [
+              {
+                "type": "path",
+                "data": {
+                  "pathName": "shoot auto part 1"
+                }
+              },
+              {
+                "type": "named",
+                "data": {
+                  "name": "eject"
+                }
+              }
+            ]
           }
         },
         {
