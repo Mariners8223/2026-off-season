@@ -3,13 +3,13 @@
   "waypoints": [
     {
       "anchor": {
-        "x": 3.8608002207505514,
-        "y": 0.4921523178807956
+        "x": 4.0011589403937196,
+        "y": 0.6567108167722007
       },
       "prevControl": null,
       "nextControl": {
-        "x": 7.529486754966888,
-        "y": 0.6228311258278154
+        "x": 7.669845474610057,
+        "y": 0.7873896247192205
       },
       "isLocked": false,
       "linkedName": null
@@ -79,7 +79,7 @@
   "folder": "shoot auto paths",
   "idealStartingState": {
     "velocity": 0,
-    "rotation": 90.0
+    "rotation": 1.4232048462838958
   },
   "useDefaultConstraints": true
 }

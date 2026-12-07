@@ -3,13 +3,13 @@
   "waypoints": [
     {
       "anchor": {
-        "x": 2.8451536643026,
-        "y": 0.8937352245862882
+        "x": 2.7234105960264903,
+        "y": 1.0148675496688748
       },
       "prevControl": null,
       "nextControl": {
-        "x": 5.744287218386485,
-        "y": 0.9372948272352948
+        "x": 5.622544150110375,
+        "y": 1.0584271523178814
       },
       "isLocked": false,
       "linkedName": "shoot auto part 2 end "
@@ -165,7 +165,7 @@
   "folder": "shoot auto paths",
   "idealStartingState": {
     "velocity": 0,
-    "rotation": -113.25828174558886
+    "rotation": -122.57405713457253
   },
   "useDefaultConstraints": false
 }

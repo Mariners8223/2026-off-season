@@ -110,7 +110,7 @@ public class RobotContainer {
     public static final double ROLLER_UNJAM_SECONDS = 0.2;
 
     /** Comp shots (configureCompBindings): seconds to spin up before feeding starts. */
-    public static final double COMP_SHOT_SPINUP_SECONDS = 2;
+    public static final double COMP_SHOT_SPINUP_SECONDS = 1;
 
     /**
      * "shoot to hub": the longest the first auto shot waits for the hood to home (when it isn't homed yet). Kept short
@@ -133,7 +133,7 @@ public class RobotContainer {
     public static final double FIXED_SHOT_RPM = 2730;
 
     /** Circle shot (from the trench): fixed flywheel speed (RPM). */
-    public static final double CIRCLE_SHOT_RPM = 3000;
+    public static final double CIRCLE_SHOT_RPM = 2970;
 
     /**
      * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here

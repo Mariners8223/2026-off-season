@@ -3,13 +3,13 @@
   "waypoints": [
     {
       "anchor": {
-        "x": 2.8451536643026,
-        "y": 0.8937352245862882
+        "x": 2.7234105960264903,
+        "y": 1.0148675496688748
       },
       "prevControl": null,
       "nextControl": {
-        "x": 5.654066193853428,
-        "y": 0.386272655634358
+        "x": 3.865640176600442,
+        "y": 0.20659492273730506
       },
       "isLocked": false,
       "linkedName": "shoot auto part 2 end "
@@ -20,12 +20,12 @@
         "y": 0.8937352245862882
       },
       "prevControl": {
-        "x": 6.444162087266919,
-        "y": 0.6505356201629273
+        "x": 6.19365894039735,
+        "y": 0.7341501103752762
       },
       "nextControl": {
-        "x": 7.4333811037059485,
-        "y": 1.1727448321814455
+        "x": 7.488004700249265,
+        "y": 1.0245883669613838
       },
       "isLocked": false,
       "linkedName": null
@@ -68,12 +68,12 @@
         "y": 1.0080929866036263
       },
       "prevControl": {
-        "x": 6.425847204096384,
-        "y": 1.1930741079232505
+        "x": 6.420742655250855,
+        "y": 1.2003516137499697
       },
       "nextControl": {
-        "x": 5.346729708431837,
-        "y": 0.4577462568951933
+        "x": 5.714503311258278,
+        "y": 0.6905905077262695
       },
       "isLocked": false,
       "linkedName": null
@@ -115,7 +115,18 @@
     }
   ],
   "constraintZones": [],
-  "pointTowardsZones": [],
+  "pointTowardsZones": [
+    {
+      "fieldPosition": {
+        "x": 7.5,
+        "y": 1.0
+      },
+      "rotationOffset": 0.0,
+      "minWaypointRelativePos": 0.25,
+      "maxWaypointRelativePos": 0.5983510011778715,
+      "name": "Point Towards Zone"
+    }
+  ],
   "eventMarkers": [
     {
       "name": "collecting",
@@ -161,13 +172,13 @@
   },
   "goalEndState": {
     "velocity": 0,
-    "rotation": -109.82908511977766
+    "rotation": -124.01723775032657
   },
   "reversed": false,
   "folder": "shoot auto paths",
   "idealStartingState": {
     "velocity": 0,
-    "rotation": -113.25828174558886
+    "rotation": -122.57405713457253
   },
   "useDefaultConstraints": false
 }
