@@ -6,7 +6,7 @@ import frc.util.MarinersController.MarinersSparkBase.MotorType;
 /** The transfer (Spark Flex) and funnel (TalonFX) that move balls from the intake to the kicker. */
 public final class TransferConstants {
     /** Both motors run at this (backwards at -DUTY_CYCLE). */
-    public static final double DUTY_CYCLE = 0.6;
+    public static final double DUTY_CYCLE = 0.3;
 
     public static final MotorType TRANSFER_MOTOR_TYPE = MotorType.SPARK_FLEX;
     public static final ControllerLocation TRANSFER_CONTROLLER_LOCATION = ControllerLocation.MOTOR;

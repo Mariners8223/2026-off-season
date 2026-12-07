@@ -39,10 +39,10 @@ public final class FlywheelConstants {
     public static final double RPM_TOLERANCE = 20;
     /** Each row: distance to the hub (meters), hood opening (0 = closed, 1 = fully open), flywheel RPM. */
     private static final double[][] SHOT_TABLE = {
-            {3, 0.000, 2750},
-            {3.65, 0.000, 3000},
-            {4.2, 0.000, 3220},
-            {5, 0.000, 3470},
+            {3, 0.000, 2780},
+            {3.65, 0.000, 3030},
+            {4.2, 0.000, 3250},
+            {5, 0.000, 3500},
     };
 
     private static final InterpolatingDoubleTreeMap DISTANCE_TO_HOOD_PERCENT = new InterpolatingDoubleTreeMap();

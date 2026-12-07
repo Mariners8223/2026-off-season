@@ -101,7 +101,7 @@ public class FlywheelSubsystem extends SubsystemBase {
     }
     catch(Throwable ignore){
         System.out.println(ignore);
-        io.setRPS(3000,0);
+        io.setRPS(0,0);
     }
         // Lead motor speed in RPM (the motor's own "velocity" log is in rotations per second).
         Logger.recordOutput("Motors/Shooter/Lead flywheel Motor/RPM", inputs.currentRPM);
