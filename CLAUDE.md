@@ -106,8 +106,8 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   the hood itself.
 - **The shooter is on the robot's back.** Every aim angle in `FieldGeometry` (`shooterAngleToHub`,
   `getShootingAngle`, `shooterAngleToAllianceZone`) points the back at the target, not the front.
-- `ShotReadiness.readyToShoot()` is called by the dashboard every loop **and** by the R1 trigger and
-  `shootWhenReady`. They all share one 0.1 s debouncer.
+- `ShotReadiness.readyToShoot()` is called by the dashboard every loop **and** by the R1 trigger,
+  `shootWhenReady` and the auto shot (`autoShot`). They all share one 0.1 s debouncer.
 - `VisionConstants.VISION_ENABLED = true` (one camera). Turning it off changes shooting: the pose then comes only from
   odometry, `FieldGeometry.distanceFromHub()` returns `MANUAL_SHOOTING_DISTANCE`, and shoot doesn't aim
   (`aimWhileShooting()` is `Commands.none()`).

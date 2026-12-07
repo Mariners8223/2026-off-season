@@ -28,6 +28,11 @@ on the robot yet.
      `shoot to hub` homes the hood itself (at most `AUTO_HOOD_HOMING_MAX_SECONDS`), and `shoot to hub` is `autoShot`:
      `compShot` with the aim inside the shot. Check on the robot, right after power-on, that an auto runs to the end
      and that the first shot homes the hood.
+   - **`collect nz - shoot - repeat` timing (2026-12-07, only checked as code).** With the fixed 2 s spin-up its
+     second shot started feeding after 20 s, so it never fed. Now the auto shot feeds once `readyToShoot()` is true
+     (at most `COMP_SHOT_SPINUP_SECONDS`), and the hood homes during the first path (`home hood`). Check in the logs
+     that both shots feed before 20 s, and that "Shooter/Ready/Flywheel" turns true: with `RPM_TOLERANCE` = 20 it may
+     not, and then each shot is back to the full 2 s wait.
 2. **Intake while intaking (L1 / the `intake` auto command)** now rocks between 75% and fully open, as
    `SlightlyOpenAndCloseIntake` was meant to. Before, it just stayed open. Tune `INTAKE_WIGGLE_FRACTION` and
    `INTAKE_WIGGLE_HOLD_SECONDS` in `RackAndPinionConstants`. To go back to "just open", set the fraction to 1.

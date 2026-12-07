@@ -21,8 +21,8 @@ public final class ShotReadiness {
      * logs each part under "Shooter/Ready/". The kicker isn't checked: it runs at a fixed duty cycle. With vision off
      * the robot doesn't aim (see RobotContainer.aimWhileShooting), so the aim check is skipped.
      * <p>
-     * Called from several places (DashboardPublisher every loop, the R1 trigger, shootWhenReady); they all share
-     * one debouncer.
+     * Called from several places (DashboardPublisher every loop, the R1 trigger, shootWhenReady, the auto shot
+     * "shoot to hub"); they all share one debouncer.
      *
      * @return true once everything has been ready for 0.1 s
      */

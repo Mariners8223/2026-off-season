@@ -445,16 +445,24 @@ public class RobotContainer {
                                         .andThen(feed.get()))
                         .withName("Shoot When Ready");
 
-        // "shoot to hub". The same shot as R1 (compShot), but the aim runs inside the shot instead of as a proxy:
-        // during auto the auto owns the drivebase, so a proxied aim would be scheduled on its own and cancel the
-        // whole auto.
+        // "shoot to hub". Like R1 (compShot), with two differences:
+        // - the aim runs inside the shot instead of as a proxy: during auto the auto owns the drivebase, so a proxied
+        //   aim would be scheduled on its own and cancel the whole auto.
+        // - the hub shot feeds as soon as ShotReadiness says it's ready (aimed, hood and flywheel there), and after
+        //   COMP_SHOT_SPINUP_SECONDS at the latest, instead of always waiting that long. Autos are short on time, and
+        //   a "warm up shooter" marker before the shot often has the flywheel at speed already.
+        //   The pass keeps the fixed wait: ShotReadiness checks the aim at the hub, not at the alliance zone.
         autoShot = () ->
                 Commands.either(
                         pass.get().alongWith(
                                 new AimDriving(driveBase, driveController, FieldGeometry::shooterAngleToAllianceZone)),
-                        spinUpThenFeed(new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
-                                new OpenHood(hood, FieldGeometry::distanceFromHub))
-                                .alongWith(VisionConstants.VISION_ENABLED
+                        Commands.parallel(
+                                new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
+                                new OpenHood(hood, FieldGeometry::distanceFromHub),
+                                Commands.waitUntil(ShotReadiness::readyToShoot)
+                                        .withTimeout(COMP_SHOT_SPINUP_SECONDS)
+                                        .andThen(compFeed()),
+                                VisionConstants.VISION_ENABLED
                                         ? new AimDriving(driveBase, driveController, FieldGeometry::shooterAngleToHub)
                                         : Commands.none()),
                         FieldGeometry::beyondTrench)
@@ -536,9 +544,9 @@ public class RobotContainer {
     }
 
     /**
-     * Builds the hood homing step of an auto shot: homes the hood (for at most {@link #AUTO_HOOD_HOMING_MAX_SECONDS})
-     * if it isn't homed yet, otherwise does nothing. The homing on enable doesn't run in auto, so the first auto shot
-     * homes the hood here.
+     * Builds the hood homing step used in auto ("home hood", and the start of "shoot to hub"): homes the hood (for at
+     * most {@link #AUTO_HOOD_HOMING_MAX_SECONDS}) if it isn't homed yet, otherwise does nothing. The homing on enable
+     * doesn't run in auto, so autos home the hood with this.
      *
      * @return the command (ends when the hood is homed, or right away if it already was)
      */
@@ -552,6 +560,8 @@ public class RobotContainer {
     /** Registers the commands PathPlanner autos use. The names must match the .auto files exactly. */
     private static void configureNamedCommands() {
         NamedCommands.registerCommand("shoot to hub", homeHoodIfNeeded().andThen(autoShot.get().withTimeout(4)));
+        // Run next to an auto's first path, so the first shot doesn't spend its time homing.
+        NamedCommands.registerCommand("home hood", homeHoodIfNeeded());
         NamedCommands.registerCommand("aim to hub", aimAtHub.get().withTimeout(0.5));
         NamedCommands.registerCommand("open intake", extendIntake.get().withTimeout(0.6));
         NamedCommands.registerCommand("intake", intakeWithSlowDrive.get()

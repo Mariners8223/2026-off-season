@@ -30,8 +30,9 @@ While the "intake" command runs, the top speed drops to 63% (`DriveCommand.slowS
 | Square (press) | While cycling: stop cycling and pull the intake in. Otherwise: toggle the intake in/out (by the encoder position). Pressed while R1/cross is held: blocks cycling until both are released |
 
 Automatic: when the robot is enabled outside auto and the hood isn't homed, `HomeHood` runs once
-(drives the hood closed until the current spikes, then zeroes the encoder). In auto the first `shoot to hub` homes
-the hood instead: homing started on its own would cancel the auto, which owns the hood.
+(drives the hood closed until the current spikes, then zeroes the encoder). In auto the `home hood` named command,
+or else the first `shoot to hub`, homes the hood instead: homing started on its own would cancel the auto, which owns
+the hood.
 
 Automatic, both layouts: while teleop is enabled, the flywheel's default command ("Flywheel Idle") holds
 `RobotContainer.FLYWHEEL_IDLE_RPM` (2000) between shots, so a shot spins up from there instead of from 0. After a shot it
@@ -80,7 +81,8 @@ Registered in `RobotContainer.configureNamedCommands()`. The names must match th
 
 | Name | Command | Ends by itself? |
 | --- | --- | --- |
-| `shoot to hub` | `autoShot`: the R1 comp shot (feeds after `COMP_SHOT_SPINUP_SECONDS`, passes past the trench) with the aim inside the shot. Homes the hood first if needed | after 4 s (plus homing) |
+| `shoot to hub` | `autoShot`: the R1 comp shot with the aim inside the shot, feeding once `readyToShoot()` (at most `COMP_SHOT_SPINUP_SECONDS`); passes past the trench. Homes the hood first if needed | after 4 s (plus homing) |
+| `home hood` | homes the hood if it isn't homed (at most `AUTO_HOOD_HOMING_MAX_SECONDS`). Put it in the first path's `deadline` group | when homed |
 | `aim to hub` | `AimDriving`: turns the robot's back (the shooter) to the hub | after 0.5 s |
 | `open intake` | `IntakeFullExtension` | after 0.6 s |
 | `intake` | same as L1 (rollers + intake wiggle + slow drive) | **never** |
