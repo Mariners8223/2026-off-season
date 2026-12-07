@@ -20,6 +20,8 @@ public class RackAndPinionSubsystem extends SubsystemBase {
             new TunableNumber("Intake/Open Fraction", RackAndPinionConstants.OPEN_FRACTION);
     private final TunableNumber shootingCycleFraction =
             new TunableNumber("Intake/Shooting Cycle Fraction", RackAndPinionConstants.SHOOTING_CYCLE_FRACTION);
+    private final TunableNumber agitateFraction =
+            new TunableNumber("Intake/Agitate Fraction", RackAndPinionConstants.AGITATE_FRACTION);
 
     /** Where the intake was last sent. */
     private RackAndPinionState state = RackAndPinionState.CLOSE;
@@ -40,6 +42,15 @@ public class RackAndPinionSubsystem extends SubsystemBase {
      */
     public double getShootingCyclePosition() {
         return getOpenPosition() * (1 - MathUtil.clamp(shootingCycleFraction.get(), 0, 1));
+    }
+
+    /**
+     * Gets where the intake pulls back to while agitating (intake out, not intaking).
+     *
+     * @return the open position times the Agitate Fraction, in rotations
+     */
+    public double getAgitatePosition() {
+        return getOpenPosition() * MathUtil.clamp(agitateFraction.get(), 0, 1);
     }
 
     /** Sets the current position as 0 (in). */
@@ -120,6 +131,15 @@ public class RackAndPinionSubsystem extends SubsystemBase {
      */
     public boolean isClosed() {
         return Math.abs(getPosition()) < RackAndPinionConstants.CLOSED_TOLERANCE_ROTATIONS;
+    }
+
+    /**
+     * Checks whether the intake is really at the open position (by the encoder).
+     *
+     * @return true within {@link RackAndPinionConstants#CLOSED_TOLERANCE_ROTATIONS} of {@link #getOpenPosition()}
+     */
+    public boolean isOpen() {
+        return Math.abs(getPosition() - getOpenPosition()) < RackAndPinionConstants.CLOSED_TOLERANCE_ROTATIONS;
     }
 
     /** Allows moves again after a stall. */

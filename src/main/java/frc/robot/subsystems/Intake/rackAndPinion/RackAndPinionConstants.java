@@ -48,6 +48,22 @@ public final class RackAndPinionConstants {
     public static final double INTAKE_WIGGLE_HOLD_SECONDS = 0.5;
 
     /**
+     * HOW FAR THE INTAKE GOES IN WHILE AGITATING (intake out, not intaking; see RobotContainer.agitateIntake), as a
+     * fraction of open: 0.85 = it rocks between fully open and 85% of the way out. Smaller = bigger moves. To try
+     * values live, edit "/Tuning/Intake/Agitate Fraction" in AdvantageScope (Tuning Mode), then copy the value back.
+     */
+    public static final double AGITATE_FRACTION = 0.85;
+
+    /** While agitating: the time each of the two moves gets before the next one is sent. */
+    public static final double AGITATE_HOLD_SECONDS = 0.4;
+
+    /**
+     * Extending with the intake button ends once the intake is open, or after this long (a full open takes about
+     * 1.3 s), so agitating can take over.
+     */
+    public static final double EXTEND_MAX_SECONDS = 2.0;
+
+    /**
      * Extra volts pushing inward (toward 0) while the intake is sent in (retract), so it doesn't slowly slide out.
      * Added on top of the position PID, so at rest it leans on the end instead of sagging off it. Keep it small:
      * about 0.4 V stalled is ~12 A, well under STALL_CURRENT_AMPS.
@@ -57,7 +73,10 @@ public final class RackAndPinionConstants {
     /** Extra volts pushing outward while the intake is sent fully open (extend). Same idea as HOLD_IN_VOLTS. */
     public static final double HOLD_OUT_VOLTS = 0.4;
 
-    /** Within this many rotations of 0 the intake counts as closed (used by the square toggle). */
+    /**
+     * Within this many rotations of 0 the intake counts as closed (used by the intake button's toggle), and within
+     * this many of the open position it counts as open.
+     */
     public static final double CLOSED_TOLERANCE_ROTATIONS = 1.0;
 
     // Stall: the current stays above STALL_CURRENT_AMPS for STALL_DEBOUNCE_SECONDS. The motor is then stopped.

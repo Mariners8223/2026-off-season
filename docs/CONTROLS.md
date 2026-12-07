@@ -54,6 +54,11 @@ constants at the top of `RobotContainer`.
 - **Intake and shots overlap.** The comp feed shares the rollers with the L1 intake (`RunRollers.whenFree`), so L1
   during a shot, or a shot during L1, doesn't cancel the other. While both run, the intake drives the rollers; when
   L1 is released the feed takes them over.
+- **Agitating while the intake is out.** In teleop (both layouts), whenever the intake was last sent out and nothing
+  else is using the slide or the rollers (so not while L1 is held), `agitateIntake` rocks the slide between fully
+  open and `AGITATE_FRACTION` (85%) of open and runs the rollers forward. L1, the intake toggle's retract and create
+  take over from it; it starts again when they let go and the intake is still out. A shot's feed leaves the rollers
+  to it. Turn it off with `INTAKE_AGITATE_ENABLED`; tune it live with "/Tuning/Intake/Agitate Fraction".
 - **X-lock while feeding.** While a comp shot feeds, the wheels hold an X when the driver isn't moving the robot
   (`xLockWhileShooting`; turn it off with `X_LOCK_WHEN_SHOOTING_ENABLED`). Moving the stick still drives.
 - **Hood homing first.** R1, cross and square wait while the hood is homing (right after enable). A button held
@@ -61,8 +66,8 @@ constants at the top of `RobotContainer`.
 
 | Input | What it does |
 | --- | --- |
-| Options (press) | Toggle the intake in/out (same as square in the normal layout) |
-| L1 (hold) | Intake, as in the normal layout. Also slows the robot while it is aiming (circle or R1) |
+| Triangle (press) | Toggle the intake in/out (same as square in the normal layout). Once it's out, it agitates (see above) |
+| L1 (hold) | Intake, as in the normal layout. Also slows the robot while it is aiming (circle or R1). Released with the intake out: agitating starts |
 | R1 (hold) | Decided when R1 is pressed. Past our trench (`FieldGeometry.beyondTrench()`): **pass** (hood fully open, `PASS_RPM`), turning the shooter (the robot's back) toward our alliance zone. Otherwise: flywheel and hood from the shot table for the distance to the hub, turning the shooter to the hub (with vision on). The left stick still drives. Feeds after 2 s, aimed or not |
 | L2 (hold) | **Not bound** (commented out). When bound: flywheel speed follows how far L2 is pressed, 0 to `L2_SHOT_MAX_RPM` (5000). Hood closed |
 | Cross (hold) | Flywheel at `FIXED_SHOT_RPM` (2780). Hood closed. No aiming |

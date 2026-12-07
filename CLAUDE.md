@@ -117,6 +117,10 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   timeout) must go in a `deadline` group with the path first, never in `parallel` (it would never end). A `race`
   ends when its first command ends, so racing a path against a short command cuts the path. `docs/CONTROLS.md`
   says which named commands end by themselves.
+- **In teleop an open intake never sits still.** While the slide was last sent out and no command uses it or the
+  rollers, `configureIntakeAgitate()` schedules `agitateIntake` (slide rocks a little, rollers forward). It owns both,
+  so a comp shot's `RunRollers.whenFree` feed leaves the rollers to it. A new command that should run with the intake
+  out has to require the slide or the rollers, or it will run alongside the agitating.
 - **In teleop the flywheel doesn't stop between shots.** Its default command (teleop only) holds
   `RobotContainer.FLYWHEEL_IDLE_RPM`, coasting down to it after a shot. `atSpeed()` is false while idling, so the idle
   speed never counts as "ready to shoot".

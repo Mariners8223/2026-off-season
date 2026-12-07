@@ -30,6 +30,7 @@ import frc.robot.subsystems.Intake.Rollers.RunRollers;
 import frc.robot.subsystems.Intake.rackAndPinion.IntakeFullExtension;
 import frc.robot.subsystems.Intake.rackAndPinion.IntakeFullRetraction;
 import frc.robot.subsystems.Intake.rackAndPinion.RackAndPinionConstants;
+import frc.robot.subsystems.Intake.rackAndPinion.RackAndPinionConstants.RackAndPinionState;
 import frc.robot.subsystems.Intake.rackAndPinion.RackAndPinionSubsystem;
 import frc.robot.subsystems.Intake.rackAndPinion.SlightlyOpenAndCloseIntake;
 import frc.robot.subsystems.Intake.transfer.TransferOn;
@@ -91,6 +92,9 @@ public class RobotContainer {
     /** Set to false to turn off the X-lock while shooting. */
     public static final boolean X_LOCK_WHEN_SHOOTING_ENABLED = true;
 
+    /** Set to false to turn off agitating the intake while it's out and not intaking (see configureIntakeAgitate). */
+    public static final boolean INTAKE_AGITATE_ENABLED = true;
+
     /**
      * Comp layout: toggled by circle, turned off on disable. While true, teleop driving turns the shooter (the robot's
      * back) to the hub whenever nothing else is driving.
@@ -151,6 +155,7 @@ public class RobotContainer {
     public static Supplier<Command> toggleIntake;
     public static Supplier<Command> intakeButton;
     public static Supplier<Command> feed;
+    public static Supplier<Command> agitateIntake;
 
     // Normal layout only (configureMechanismBindings)
     public static Supplier<Command> shoot;
@@ -214,6 +219,7 @@ public class RobotContainer {
         configureDriveBindings();
         configureFlywheelIdle();
         configureCompBindings();
+        configureIntakeAgitate();
     }
 
     // #region Commands
@@ -261,11 +267,15 @@ public class RobotContainer {
         // Used by intakeButton.
         // Uses where the rack-and-pinion really is (encoder), not where it was last sent or the intakeExtended flag,
         // so an intake that stopped partway in, or was pushed out by cycling or eject, still gets pulled back in.
+        // The extend ends once the intake is open (IntakeFullExtension alone never ends), so the rack-and-pinion is
+        // free again and agitating (configureIntakeAgitate) can start.
         toggleIntake = () -> Commands.runOnce(() -> {
             if (!rackAndPinion.isClosed()) {
                 CommandScheduler.getInstance().schedule(retractIntake.get());
             } else {
-                CommandScheduler.getInstance().schedule(extendIntake.get());
+                CommandScheduler.getInstance().schedule(extendIntake.get()
+                        .until(rackAndPinion::isOpen)
+                        .withTimeout(RackAndPinionConstants.EXTEND_MAX_SECONDS));
             }
         });
 
@@ -294,6 +304,20 @@ public class RobotContainer {
                         .alongWith(new KickerOn(kicker))
                         .alongWith(new RunRollers(rollers))
                         .withName("Feed");
+
+        // Started by configureIntakeAgitate while the intake is out and nothing else uses it or the rollers (so not
+        // while L1 is intaking). Rocks the intake between fully open and AGITATE_FRACTION of open, and runs the rollers
+        // forward, to keep balls moving toward the transfer. Clears the stall lock once at the start, like
+        // cycleIntakeWhileShooting; a stall during agitating stops the slide until the next start.
+        // Claims the rollers, so a comp shot's feed (RunRollers.whenFree) leaves them to this command, which runs them
+        // forward too. Never ends by itself; the intake button, L1 or create (reverse feed) take over from it.
+        agitateIntake = () ->
+                Commands.parallel(
+                        Commands.runOnce(rackAndPinion::clearStall).andThen(
+                                new SlightlyOpenAndCloseIntake(rackAndPinion, rackAndPinion::getAgitatePosition,
+                                        RackAndPinionConstants.AGITATE_HOLD_SECONDS).repeatedly()),
+                        new RunRollers(rollers))
+                        .withName("Agitate Intake");
 
         // ---- Normal layout only (configureMechanismBindings) ----
 
@@ -657,6 +681,23 @@ public class RobotContainer {
         new Trigger(RobotState::isTeleop).and(RobotState::isEnabled).whileTrue(
                 new StartEndCommand(() -> flywheel.setDefaultCommand(idle), flywheel::removeDefaultCommand)
                         .ignoringDisable(true));
+    }
+
+    /**
+     * In teleop, starts {@link #agitateIntake} whenever the intake was last sent out (not CLOSE) and no command is
+     * using the rack-and-pinion or the rollers. "Not intaking" comes from that: L1 owns both. Whatever takes either
+     * one over (L1, the intake button's retract, create) stops agitating; when it lets go and the intake is still out,
+     * agitating starts again. Teleop only: a running auto owns both, and starting this would cancel it. Does nothing
+     * when {@link #INTAKE_AGITATE_ENABLED} is false.
+     */
+    private static void configureIntakeAgitate() {
+        if (!INTAKE_AGITATE_ENABLED) {
+            return;
+        }
+        new Trigger(RobotState::isTeleop).and(RobotState::isEnabled)
+                .and(() -> rackAndPinion.getState() != RackAndPinionState.CLOSE)
+                .and(() -> rackAndPinion.getCurrentCommand() == null && rollers.getCurrentCommand() == null)
+                .onTrue(agitateIntake.get());
     }
 
     // #endregion

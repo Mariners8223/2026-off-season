@@ -42,6 +42,10 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
   command owns them (the comp feed, so it doesn't cancel the L1 intake). `RunRollers` sends its output every loop.
 - `feed` = transfer + kicker + rollers. `cycleIntakeWhileShooting` moves the intake slide out and part way in over
   and over, pushing balls toward the transfer.
+- `agitateIntake` (teleop, started by `configureIntakeAgitate()`): while the intake is out and nothing else uses the
+  slide or the rollers, the slide rocks a little (`SlightlyOpenAndCloseIntake` with `AGITATE_FRACTION` /
+  `AGITATE_HOLD_SECONDS`) and the rollers run forward. The intake toggle's extend ends once the slide is open
+  (`isOpen()`) so it can start.
 
 ## Pose and vision
 
