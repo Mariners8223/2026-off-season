@@ -107,6 +107,12 @@ public class RobotContainer {
 
     /** Comp shots (configureCompBindings): seconds to spin up before feeding starts. */
     public static final double COMP_SHOT_SPINUP_SECONDS = 2;
+
+    /**
+     * "shoot to hub": the longest the first auto shot waits for the hood to home (when it isn't homed yet). Kept short
+     * so a homing that never finds the hard stop doesn't use up the auto; the shot then goes on unhomed.
+     */
+    public static final double AUTO_HOOD_HOMING_MAX_SECONDS = 1.5;
     // #endregion
 
     // #region Comp shot settings
@@ -168,6 +174,7 @@ public class RobotContainer {
     public static Supplier<Command> warmUpShooterForBump;
     public static Supplier<Command> warmUpShooterForTrench;
     public static Supplier<Command> shootWhenReady;
+    public static Supplier<Command> autoShot;
     public static Supplier<Command> startRollers;
     public static Supplier<Command> stopRollers;
 
@@ -195,8 +202,14 @@ public class RobotContainer {
         // After configureCommands(): that is where homeHood is created. Bound before the comp shots, so on the first
         // enabled loop homing is scheduled before a held shot button is checked.
         hoodHoming = homeHood.get();
-        new Trigger(RobotState::isEnabled).and(() -> !hood.isHomed()).onTrue(hoodHoming);
+        // Not in auto: the running auto owns the hood (its shots use it), so starting homing would cancel the whole
+        // auto. The first auto shot homes the hood itself (homeHoodIfNeeded); otherwise this runs when teleop starts.
+        new Trigger(RobotState::isEnabled).and(() -> !RobotState.isAutonomous()).and(() -> !hood.isHomed())
+                .onTrue(hoodHoming);
         configureNamedCommands();
+        // Builds the auto chooser. Without it the chooser is empty and starting auto crashes (getAuto() reads null).
+        // After configureNamedCommands(): loading the PathPlanner autos looks up their named commands.
+        AutoSelector.configure();
         //configureMechanismBindings();
         configureDriveBindings();
         configureFlywheelIdle();
@@ -425,12 +438,27 @@ public class RobotContainer {
                 new AimDriving(driveBase, driveController, FieldGeometry::shooterAngleToHub)
                         .withName("Aim At Hub");
 
-        // "shoot to hub". shoot, and feed once ready (or after 1.5 s at most).
+        // shoot, and feed once ready (or after 1.5 s at most). Was "shoot to hub" before autoShot; not used right now.
         shootWhenReady = () ->
                 shoot.get().alongWith(
                                 Commands.waitUntil(ShotReadiness::readyToShoot).withTimeout(1.5)
                                         .andThen(feed.get()))
                         .withName("Shoot When Ready");
+
+        // "shoot to hub". The same shot as R1 (compShot), but the aim runs inside the shot instead of as a proxy:
+        // during auto the auto owns the drivebase, so a proxied aim would be scheduled on its own and cancel the
+        // whole auto.
+        autoShot = () ->
+                Commands.either(
+                        pass.get().alongWith(
+                                new AimDriving(driveBase, driveController, FieldGeometry::shooterAngleToAllianceZone)),
+                        spinUpThenFeed(new FlywheelCommand(flywheel, FieldGeometry::distanceFromHub),
+                                new OpenHood(hood, FieldGeometry::distanceFromHub))
+                                .alongWith(VisionConstants.VISION_ENABLED
+                                        ? new AimDriving(driveBase, driveController, FieldGeometry::shooterAngleToHub)
+                                        : Commands.none()),
+                        FieldGeometry::beyondTrench)
+                        .withName("Auto Shot");
 
         // "start rollers"
         startRollers = () ->
@@ -507,12 +535,28 @@ public class RobotContainer {
         return new AimDriving(driveBase, driveController, angleRad).asProxy();
     }
 
+    /**
+     * Builds the hood homing step of an auto shot: homes the hood (for at most {@link #AUTO_HOOD_HOMING_MAX_SECONDS})
+     * if it isn't homed yet, otherwise does nothing. The homing on enable doesn't run in auto, so the first auto shot
+     * homes the hood here.
+     *
+     * @return the command (ends when the hood is homed, or right away if it already was)
+     */
+    private static Command homeHoodIfNeeded() {
+        return Commands.either(
+                Commands.none(),
+                homeHood.get().withTimeout(AUTO_HOOD_HOMING_MAX_SECONDS),
+                hood::isHomed);
+    }
+
     /** Registers the commands PathPlanner autos use. The names must match the .auto files exactly. */
     private static void configureNamedCommands() {
-        NamedCommands.registerCommand("shoot to hub", compShot.get().withTimeout(4));
+        NamedCommands.registerCommand("shoot to hub", homeHoodIfNeeded().andThen(autoShot.get().withTimeout(4)));
         NamedCommands.registerCommand("aim to hub", aimAtHub.get().withTimeout(0.5));
         NamedCommands.registerCommand("open intake", extendIntake.get().withTimeout(0.6));
-        NamedCommands.registerCommand("intake", intakeWithSlowDrive.get());
+        NamedCommands.registerCommand("intake", intakeWithSlowDrive.get()
+        
+        );
         NamedCommands.registerCommand("eject", outtake.get().withTimeout(1));
         NamedCommands.registerCommand("warm up shooter", warmUpShooter.get());
         NamedCommands.registerCommand("warm up shooter bump", warmUpShooterForBump.get());

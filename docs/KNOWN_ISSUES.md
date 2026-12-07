@@ -19,7 +19,15 @@ on the robot yet.
      `shoot auto part 1 eject` / `shoot auto part 2 eject`. In `delay`, the path's `start rollers` marker (about
      0.8 s in) now cuts the eject short instead of the 1 s timeout. Both now load in simulation; check on the robot
      that they eject and collect as meant. Path changes in the GUI don't reach the copies except through the linked
-     waypoints, so edit both.
+     waypoints, so edit both. (The current `collect nz - shoot - repeat` no longer ejects; it intakes on
+     `shoot auto part 1 intake`, a copy without the `start rollers` marker, because `intake` already runs the rollers.)
+   - **Auto shots and hood homing (fixed 2026-12-07, only checked as code).** A running auto owns every subsystem its
+     commands use, and anything scheduled on its own that needs one of them cancels the whole auto. Two things did:
+     the homing on enable (it needs the hood; the first enable of a match is auto), and `compShot`'s proxied aim when
+     it was used for `shoot to hub` (it needs the drivebase). Homing on enable now skips auto, the first
+     `shoot to hub` homes the hood itself (at most `AUTO_HOOD_HOMING_MAX_SECONDS`), and `shoot to hub` is `autoShot`:
+     `compShot` with the aim inside the shot. Check on the robot, right after power-on, that an auto runs to the end
+     and that the first shot homes the hood.
 2. **Intake while intaking (L1 / the `intake` auto command)** now rocks between 75% and fully open, as
    `SlightlyOpenAndCloseIntake` was meant to. Before, it just stayed open. Tune `INTAKE_WIGGLE_FRACTION` and
    `INTAKE_WIGGLE_HOLD_SECONDS` in `RackAndPinionConstants`. To go back to "just open", set the fraction to 1.

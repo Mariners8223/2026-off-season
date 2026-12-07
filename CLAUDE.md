@@ -101,6 +101,9 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   no command owns them, so the L1 intake and a shot can run together. A command group owns every subsystem it uses
   from the moment it starts, so "the shot owns the transfer" doesn't mean it is feeding; `xLockWhileShooting` does.
 - The hood homing that runs on enable is kept in `RobotContainer.hoodHoming`; the comp shot buttons wait for it.
+  It doesn't run in auto: a running auto owns every subsystem its commands use, so anything scheduled on its own
+  that needs one of them (homing, a proxied aim like `compShot`'s) cancels the whole auto. The first auto shot homes
+  the hood itself.
 - **The shooter is on the robot's back.** Every aim angle in `FieldGeometry` (`shooterAngleToHub`,
   `getShootingAngle`, `shooterAngleToAllianceZone`) points the back at the target, not the front.
 - `ShotReadiness.readyToShoot()` is called by the dashboard every loop **and** by the R1 trigger and
