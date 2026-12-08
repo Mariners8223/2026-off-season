@@ -13,10 +13,10 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 public class ControllerMaster extends SubsystemBase {
 
     /** How often (Hz) controllers that run their PID on the RIO are updated. */
-    public static final double ON_RIO_CONTROLLER_HZ = 50;
+    public static final double ON_RIO_CONTROLLER_HZ = 30;
 
     /** How often (Hz) controllers that run their PID on the motor are updated. */
-    public static final double MOTOR_CONTROLLER_HZ = 50;
+    public static final double MOTOR_CONTROLLER_HZ = 30;
 
     private static ControllerMaster instance;
 

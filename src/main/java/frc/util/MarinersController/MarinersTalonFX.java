@@ -26,12 +26,12 @@ import frc.util.PIDFGains;
  */
 public class MarinersTalonFX extends MarinersController {
 
-    private static final int DEVICE_TEMP_UPDATE_HZ = 10;
-    private static final int SUPPLY_CURRENT_UPDATE_HZ = 10;
-    private static final int STATOR_CURRENT_UPDATE_HZ = 10;
-    private static final int SUPPLY_VOLTAGE_UPDATE_HZ = 10;
-    private static final int MOTOR_VOLTAGE_UPDATE_HZ = 50;
-    private static final int DUTY_CYCLE_UPDATE_HZ = 100;
+    private static final int DEVICE_TEMP_UPDATE_HZ = 5;
+    private static final int SUPPLY_CURRENT_UPDATE_HZ = 5;
+    private static final int STATOR_CURRENT_UPDATE_HZ = 5;
+    private static final int SUPPLY_VOLTAGE_UPDATE_HZ = 5;
+    private static final int MOTOR_VOLTAGE_UPDATE_HZ = 5;
+    private static final int DUTY_CYCLE_UPDATE_HZ = 5;
 
     private final TalonFX motor;
 
