@@ -13,6 +13,7 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
+import edu.wpi.first.wpilibj2.command.RunCommand;
 import edu.wpi.first.wpilibj2.command.StartEndCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -537,7 +538,9 @@ public class RobotContainer {
         return Commands.parallel(
                 flywheelCommand,
                 hoodCommand,
-                Commands.waitSeconds(COMP_SHOT_SPINUP_SECONDS).andThen(compFeed()));
+                Commands.waitSeconds(0.8).andThen(new KickerOn(kicker)),
+                Commands.waitSeconds(5).andThen(compFeed()));
+
     }
 
     /**
@@ -550,8 +553,8 @@ public class RobotContainer {
      */
     private static Command compFeed() {
         return Commands.parallel(
-                new TransferOn(transfer),
-                new KickerOn(kicker));
+                new TransferOn(transfer));
+                //new KickerOn(kicker));
                 // RunRollers.whenFree(rollers),
                 // Commands.startEnd(() -> xLockWhileShooting = X_LOCK_WHEN_SHOOTING_ENABLED,
                 //         () -> xLockWhileShooting = false));
@@ -753,8 +756,7 @@ public class RobotContainer {
         // Hold circle: fixed-speed shot from the trench (CIRCLE_SHOT_RPM), no aiming.
         //driveController.circle().and(hoodNotHoming).whileTrue(circleShot.get());
 
-        driveController.circle().whileTrue(new InstantCommand( () -> driveBase.setStatesX()));     
-        // Press circle: aim-at-hub mode on or off. While it's on, the robot turns its back (the shooter) to the hub
+        driveController.circle().whileTrue(new RunCommand(() -> driveBase.setStatesX(), driveBase));        // Press circle: aim-at-hub mode on or off. While it's on, the robot turns its back (the shooter) to the hub
         // whenever the drivebase would otherwise run the normal drive command; the left stick still drives, right-stick
         // turning is ignored. An R1 shot's aim or a D-pad move takes over for as long as it runs, then the hub aim
         // comes back by itself.

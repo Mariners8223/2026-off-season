@@ -19,7 +19,7 @@ public final class KickerConstants {
     public static final int CURRENT_THRESHOLD = 80;
 
     /** Kicker output while feeding (KickerOn). */
-    public static final double DUTY_CYCLE = 0.8;
+    public static final double DUTY_CYCLE = 1;
 
     /** Velocity PID. All zero, so {@link KickerSubsystem#stop()} (0 RPS) outputs 0 V. */
     public static final double KP = 0;
