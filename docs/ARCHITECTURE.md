@@ -78,6 +78,12 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
   `enablePositionWrapping(...)`, `setPIDF(gains)`, `setStaticFeedForward(volts)`.
 - `ControllerMaster` is a singleton created by the first motor: it starts each motor's Notifier, logs every
   motor each loop, and shows queued motor errors as dashboard alerts.
+- **Controller rate**: every motor's Notifier runs at `ControllerMaster.ON_RIO_CONTROLLER_HZ` /
+  `MOTOR_CONTROLLER_HZ` (by its `ControllerLocation`). `motor.setRunHz(hz)` right after creating a motor gives it
+  its own rate: it restarts the Notifier and moves the TalonFX position / velocity / acceleration signals (or the
+  Spark control frame) to the same rate. `getRunHz()` reads it. The TalonFX logging signals (current, voltage,
+  temperature, duty cycle) keep their own fixed rates; change one with `getMotor().getX().setUpdateFrequency(...)`
+  the way `HoodIOReal` does for the stator current.
 - `reportError` / `reportWarning` print to the Driver Station and queue a dashboard alert (shown from the main
   loop, because they are often called from a Notifier thread). An alert stays on until the code restarts.
 

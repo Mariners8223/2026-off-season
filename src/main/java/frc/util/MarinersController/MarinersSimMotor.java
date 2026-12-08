@@ -30,7 +30,7 @@ public class MarinersSimMotor extends MarinersController {
     private MarinersMeasurements createMeasurement(double unitConversion) {
         return new MarinersMeasurements(
                 () -> {
-                    motor.update(1 / runHz);
+                    motor.update(1 / getRunHz());
                     return motor.getAngularPositionRotations();
                 },
                 () -> motor.getAngularVelocity().in(Units.RotationsPerSecond),
@@ -179,4 +179,12 @@ public class MarinersSimMotor extends MarinersController {
     public void resetMotorEncoder() {
         motor.setState(0, 0);
     }
+
+    /**
+     * Does nothing: the simulation already steps by the current controller period on every position read.
+     *
+     * @param hz ignored
+     */
+    @Override
+    protected void setRunHzMotor(double hz) {}
 }

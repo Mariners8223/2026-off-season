@@ -67,7 +67,7 @@ public class SwerveModuleIODevBot extends SwerveModuleIO {
 
         steerMotor.setCurrentLimits(30, 40);
 
-        absEncoder = configCANCoder(constants.absoluteEncoderId, constants.absoluteZeroOffset, (int) steerMotor.runHz);
+        absEncoder = configCANCoder(constants.absoluteEncoderId, constants.absoluteZeroOffset, (int) steerMotor.getRunHz());
 
         steerMotor.setMeasurements(new MarinersMeasurementsCTRE(
                 absEncoder.getPosition(),

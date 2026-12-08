@@ -67,9 +67,7 @@ public class MarinersSparkBase extends MarinersController {
      * compensation, and resets the safe parameters.
      */
     private void configSparkBase() {
-        int period = (int) (1000 / runHz);
-
-        motor.setControlFramePeriodMs(period);
+        setRunHzMotor(getRunHz());
 
         SignalsConfig signalsConfig = config.signals;
 
@@ -328,6 +326,17 @@ public class MarinersSparkBase extends MarinersController {
     @Override
     public void resetMotorEncoder() {
         motor.getEncoder().setPosition(0);
+    }
+
+    /**
+     * Sends the control frame as often as the controller runs. The status frames (encoder, current, temperature)
+     * keep their fixed periods.
+     *
+     * @param hz the new controller rate (Hz)
+     */
+    @Override
+    protected void setRunHzMotor(double hz) {
+        motor.setControlFramePeriodMs((int) (1000 / hz));
     }
 
     /**

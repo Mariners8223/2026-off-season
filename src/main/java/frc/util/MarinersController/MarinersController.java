@@ -21,7 +21,8 @@ import frc.util.PIDFGains;
  * Base class for every motor on the robot (TalonFX, Spark Max / Flex and simulated motors).
  * <p>
  * Each motor runs {@link #runController()} on its own Notifier thread (started by {@link ControllerMaster}), and
- * {@link #update()} logs it once per robot loop under "Motors/&lt;name&gt;".
+ * {@link #update()} logs it once per robot loop under "Motors/&lt;name&gt;". The Notifier runs at the global rate in
+ * {@link ControllerMaster} unless {@link #setRunHz(double)} gives this motor its own.
  * <p>
  * Closed-loop control can run in two places ({@link ControllerLocation}):
  * <ul>
@@ -149,8 +150,11 @@ public abstract class MarinersController {
     /** Position, velocity and acceleration of the mechanism (after the gear ratio). */
     protected MarinersMeasurements measurements = new MarinersMeasurements(() -> 0.0, 1);
 
-    /** How many times per second {@link #runController()} runs (set by {@link ControllerMaster}). */
-    public final double runHz;
+    /**
+     * How many times per second {@link #runController()} runs: the {@link ControllerMaster} default, or what
+     * {@link #setRunHz(double)} set. Volatile because the Notifier thread reads it.
+     */
+    private volatile double runHz;
 
     /** Motor name, used in log keys ("Motors/&lt;name&gt;") and error messages. */
     public final String name;
@@ -277,7 +281,7 @@ public abstract class MarinersController {
                     goal.position = calculatePositionWrapping(measurement, goal.position);
             }
 
-            if (controlMode.needMotionProfile()) setpoint = profile.calculate(1 / runHz, setpoint, goal);
+            if (controlMode.needMotionProfile()) setpoint = profile.calculate(dt, setpoint, goal);
 
             double feedForward = arbitraryFeedForward + this.feedForward.apply(measurement) * setpoint.position;
 
@@ -825,6 +829,41 @@ public abstract class MarinersController {
 
     /** Sets the motor's built-in encoder to 0 (only matters if the measurements come from that encoder). */
     public abstract void resetMotorEncoder();
+
+    /**
+     * Gets how often this motor's controller runs.
+     *
+     * @return the rate in Hz (the {@link ControllerMaster} default unless {@link #setRunHz(double)} changed it)
+     */
+    public double getRunHz() {
+        return runHz;
+    }
+
+    /**
+     * Gives this motor its own controller rate instead of the global default in {@link ControllerMaster}. Restarts
+     * the motor's Notifier at the new rate and changes the motor-side rates that follow it (on a TalonFX the
+     * position, velocity and acceleration signals; on a Spark the control frame). Call it right after creating the
+     * motor, before anything that copies the rate (for example the swerve CANcoder's update rate).
+     *
+     * @param hz how many times per second to run (a higher rate reacts faster but uses more CAN bus and RIO time)
+     * @throws IllegalArgumentException if hz is not a positive number
+     */
+    public void setRunHz(double hz) {
+        if (!(hz > 0) || Double.isInfinite(hz)) {
+            throw new IllegalArgumentException("Run rate must be a positive number of Hz, got " + hz);
+        }
+
+        runHz = hz;
+        ControllerMaster.getInstance().setControllerHz(this, hz);
+        setRunHzMotor(hz);
+    }
+
+    /**
+     * Changes the motor-side rates that follow the controller rate (see {@link #setRunHz(double)}).
+     *
+     * @param hz the new controller rate (Hz)
+     */
+    protected abstract void setRunHzMotor(double hz);
 
     /**
      * Creates the controller (no PID, no profile) and starts its Notifier through {@link ControllerMaster}.

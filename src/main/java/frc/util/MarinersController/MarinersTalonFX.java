@@ -180,17 +180,9 @@ public class MarinersTalonFX extends MarinersController {
 
         talonFX.getConfigurator().apply(new TalonFXConfiguration());
 
+        setMeasurementUpdateHz(talonFX, getRunHz());
+
         StatusCode error;
-
-        // Position, velocity and acceleration update as fast as the controller runs.
-        error = talonFX.getPosition().setUpdateFrequency(runHz);
-        reportError("Error setting position update frequency", error);
-
-        error = talonFX.getVelocity().setUpdateFrequency(runHz);
-        reportError("Error setting velocity update frequency", error);
-
-        error = talonFX.getAcceleration().setUpdateFrequency(runHz);
-        reportError("Error setting acceleration update frequency", error);
 
         error = talonFX.getDeviceTemp().setUpdateFrequency(DEVICE_TEMP_UPDATE_HZ);
         reportError("Error setting temperature update frequency", error);
@@ -214,6 +206,34 @@ public class MarinersTalonFX extends MarinersController {
         reportError("Error optimizing bus utilization", error);
 
         return talonFX;
+    }
+
+    /**
+     * Sets the position, velocity and acceleration signals to update as fast as the controller runs, so every
+     * controller step reads a fresh value.
+     *
+     * @param talonFX the Talon to configure
+     * @param hz      the controller rate (Hz)
+     */
+    private void setMeasurementUpdateHz(TalonFX talonFX, double hz) {
+        StatusCode error = talonFX.getPosition().setUpdateFrequency(hz);
+        reportError("Error setting position update frequency", error);
+
+        error = talonFX.getVelocity().setUpdateFrequency(hz);
+        reportError("Error setting velocity update frequency", error);
+
+        error = talonFX.getAcceleration().setUpdateFrequency(hz);
+        reportError("Error setting acceleration update frequency", error);
+    }
+
+    /**
+     * Sets the position, velocity and acceleration signals to the new controller rate.
+     *
+     * @param hz the new controller rate (Hz)
+     */
+    @Override
+    protected void setRunHzMotor(double hz) {
+        setMeasurementUpdateHz(motor, hz);
     }
 
     /**

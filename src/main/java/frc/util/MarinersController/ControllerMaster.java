@@ -1,6 +1,7 @@
 package frc.util.MarinersController;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -9,6 +10,9 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
  * Runs every {@link MarinersController}: each motor gets its own Notifier thread that calls
  * {@link MarinersController#runController()}, and {@link #periodic()} logs every motor once per robot loop.
  * A singleton, created by the first motor.
+ * <p>
+ * The two rates below are only the defaults: one motor can run faster or slower with
+ * {@link MarinersController#setRunHz(double)}.
  */
 public class ControllerMaster extends SubsystemBase {
 
@@ -22,8 +26,8 @@ public class ControllerMaster extends SubsystemBase {
 
     private final ArrayList<MarinersController> controllers = new ArrayList<>();
 
-    /** Kept so the Notifiers stay referenced for the whole run. */
-    private final ArrayList<Notifier> notifiers = new ArrayList<>();
+    /** Each motor's Notifier, kept so it stays referenced for the whole run and its rate can be changed. */
+    private final HashMap<MarinersController, Notifier> notifiers = new HashMap<>();
 
     /**
      * Gets the single ControllerMaster, creating it the first time.
@@ -50,7 +54,7 @@ public class ControllerMaster extends SubsystemBase {
         controllers.add(controller);
         Notifier notifier = new Notifier(controller::runController);
         notifier.setName(controller.name + " Notifier");
-        notifiers.add(notifier);
+        notifiers.put(controller, notifier);
         double runningHz = switch (location) {
             case MOTOR -> MOTOR_CONTROLLER_HZ;
             case RIO -> ON_RIO_CONTROLLER_HZ;
@@ -59,6 +63,23 @@ public class ControllerMaster extends SubsystemBase {
         notifier.startPeriodic(1 / runningHz);
 
         return runningHz;
+    }
+
+    /**
+     * Restarts a motor's Notifier at a new rate. Called by {@link MarinersController#setRunHz(double)}, which also
+     * updates the motor's own copy of the rate.
+     *
+     * @param controller a motor registered with {@link #addController}
+     * @param hz         the new rate (Hz)
+     * @throws IllegalArgumentException if the motor was never registered
+     */
+    void setControllerHz(MarinersController controller, double hz) {
+        Notifier notifier = notifiers.get(controller);
+        if (notifier == null) {
+            throw new IllegalArgumentException(controller.name + " is not registered with the ControllerMaster");
+        }
+
+        notifier.startPeriodic(1 / hz);
     }
 
     /** Logs every motor (and stops them while disabled) and shows new motor error alerts. Runs every robot loop. */
