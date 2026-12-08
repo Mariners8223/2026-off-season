@@ -23,7 +23,7 @@ Logging is AdvantageKit: real robot → `.wpilog` file + NetworkTables; simulati
 | `Rollers` | TalonFX 14, 15 | `Intake/Rollers` | Intake rollers, duty cycle. Stall detection (`isStalled()`) is used by `RunRollers` to unjam |
 | `TransferSubsystem` | Spark Flex 23 (transfer) + TalonFX 17 (funnel) | (none) | Duty cycle only |
 | `FlywheelSubsystem` | TalonFX 19 (lead), 20 (follower) | `Shooter/Flywheel` | Velocity PID + `SimpleMotorFeedforward`. RPM from `FlywheelConstants.SHOT_TABLE` by distance. `holdIdleSpeed(rpm)` holds `RobotContainer.FLYWHEEL_IDLE_RPM` between teleop shots (default command) |
-| `HoodSubsystem` | TalonFX 18 (**ID not confirmed**) | `Shooter/Hood` | Position PID, 0 to `MAX_OPEN_HOOD_ROTATIONS`. Must home first (`HomeHood`) |
+| `HoodSubsystem` | TalonFX 18 (**ID not confirmed**) | `Shooter/Hood` | Position PID, 0 to `MAX_OPEN_HOOD_ROTATIONS`. Must home first (`HomeHood`). With a closed target, once it has settled near closed the motor is stopped (brakes) instead of pushing into the hard stop; `Shooter/Hood/RestingClosed` (see `HoodConstants.CLOSED_REST_*`) |
 | `KickerSubsystem` | Spark Flex 21 (lead), 22 (follower) | `Shooter/Kicker` | Fixed duty cycle (`KickerConstants.DUTY_CYCLE`) |
 
 Every subsystem follows the IO pattern: `XSubsystem` → `XIO` (interface + `@AutoLog` inputs class) → `XIOReal`.
@@ -66,6 +66,10 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
   a MOTOR-mode velocity setpoint on a Spark is still in RPM (no Spark uses one today).
 - A Spark config error (REVLib throws on everything but a timeout) is caught and reported as a motor error, so a
   missing or misconfigured Spark doesn't stop the robot code from starting.
+- TalonFX current limits: `setCurrentLimits` reads the limits back from the Talon (up to 3 tries) and reports an
+  error if they don't match. While running, a Talon whose supply current stays above 1.25 x its supply limit for
+  0.5 s is reported once ("...the Talon isn't limiting"): its limit isn't working (see `docs/KNOWN_ISSUES.md`,
+  Power use).
 - **ControllerLocation.RIO**: the PID + feedforward + static friction are calculated on the roboRIO and sent as
   volts. **MOTOR**: the setpoint and feedforward are sent to the controller's own PID (less CAN traffic).
 - `setReference(value, mode)` / `setReference(value, mode, feedForward)`; profiled modes run a WPILib

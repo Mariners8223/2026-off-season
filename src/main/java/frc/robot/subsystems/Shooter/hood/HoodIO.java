@@ -43,4 +43,7 @@ public interface HoodIO {
      * @param dutyCycle the output, -1 to 1
      */
     void setDutyCycle(double dutyCycle);
+
+    /** Stops the motor: no output and no position control (the motor brakes) until the next move. */
+    void stop();
 }

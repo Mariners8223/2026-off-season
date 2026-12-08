@@ -26,6 +26,18 @@ public final class HoodConstants {
     /** The hood is "at angle" within this distance of its target. */
     public static final double AT_ANGLE_TOLERANCE_HOOD_ROTATIONS = 0.005;
 
+    // Resting closed (HoodSubsystem): the hood settles on its hard stop a little above the 0 that homing set (about
+    // 0.006 after homing, 0.017-0.02 after a full open and close), so with a closed target the position PID kept
+    // pushing about 0.3 V into the stop: 15-20 A stator for the rest of the match, all of it heat. Once the hood has
+    // settled near closed the motor is stopped instead (brake mode holds it). Feeding with almost no hold current
+    // moved the hood less than 0.001 hood rotations in the 2026-12-07 logs, so the balls don't push it open.
+    /** With a closed target, the hood can rest (motor off) once it is below this... */
+    public static final double CLOSED_REST_BAND_HOOD_ROTATIONS = 0.03;
+    /** ...and moving slower than this (hood rotations per second)... */
+    public static final double CLOSED_REST_MAX_VELOCITY = 0.01;
+    /** ...for this long. */
+    public static final double CLOSED_REST_SETTLE_SECONDS = 0.25;
+
     // Homing (HomeHood): drive down slowly until the current stays high against the hard stop.
     public static final double HOMING_DUTY_CYCLE = 0.1;
     public static final double HOMING_CURRENT_THRESHOLD_AMPS = 25;

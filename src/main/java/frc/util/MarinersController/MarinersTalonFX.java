@@ -15,6 +15,8 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
+import edu.wpi.first.math.filter.Debouncer;
+import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Temperature;
 import edu.wpi.first.units.measure.Voltage;
@@ -23,6 +25,10 @@ import frc.util.PIDFGains;
 /**
  * A {@link MarinersController} for a CTRE TalonFX (Kraken / Falcon). Position, velocity and acceleration come from
  * the motor's built-in encoder unless {@link #setMeasurements} replaces them.
+ * <p>
+ * Current limits are read back after they are set, and a motor whose supply current stays well above its limit is
+ * reported: in the 2026-12-07 logs the Back_Left drive Talon ran at about the factory limits (70 A supply, 120 A
+ * stator) instead of 40 / 60 A, with no error, drawing more than the other three modules and running 20 °C hotter.
  */
 public class MarinersTalonFX extends MarinersController {
 
@@ -33,7 +39,24 @@ public class MarinersTalonFX extends MarinersController {
     private static final int MOTOR_VOLTAGE_UPDATE_HZ = 50;
     private static final int DUTY_CYCLE_UPDATE_HZ = 100;
 
+    /** How many times the current limits are sent before giving up and reporting an error. */
+    private static final int CURRENT_LIMIT_ATTEMPTS = 3;
+
+    /**
+     * The supply current counts as "not limited" above this times the supply limit... (In the 2026-12-07 match the
+     * three working drive Talons were above 1.25 x 40 A for at most 0.11 s at a time; the unlimited one for up to 3 s.)
+     */
+    private static final double OVER_LIMIT_FACTOR = 1.25;
+
+    /** ...for this long. */
+    private static final double OVER_LIMIT_SECONDS = 0.5;
+
     private final TalonFX motor;
+
+    private final Debouncer overSupplyLimitDebouncer = new Debouncer(OVER_LIMIT_SECONDS, DebounceType.kRising);
+
+    /** The over-limit error is reported once per run. */
+    private boolean overSupplyLimitReported = false;
 
     /** Kept so each partial config change doesn't lose the other settings. */
     private final TalonFXConfiguration config = new TalonFXConfiguration();
@@ -212,7 +235,8 @@ public class MarinersTalonFX extends MarinersController {
     }
 
     /**
-     * Sets and enables the stator and supply current limits.
+     * Sets and enables the stator and supply current limits, then reads them back from the Talon. Tries up to
+     * {@link #CURRENT_LIMIT_ATTEMPTS} times and reports an error if they still don't match.
      *
      * @param currentLimit     the stator current limit (amps)
      * @param currentThreshold the supply current limit (amps)
@@ -227,8 +251,56 @@ public class MarinersTalonFX extends MarinersController {
         limit.SupplyCurrentLimitEnable = true;
         limit.StatorCurrentLimitEnable = true;
 
-        StatusCode error = motor.getConfigurator().apply(limit);
-        reportError("Error setting current limits", error);
+        StatusCode error = StatusCode.OK;
+        for (int attempt = 0; attempt < CURRENT_LIMIT_ATTEMPTS; attempt++) {
+            error = motor.getConfigurator().apply(limit);
+            if (error.isOK() && currentLimitsOnMotorMatch(limit)) {
+                return;
+            }
+        }
+
+        if (error.isOK()) {
+            super.reportError("Current limits read back different from what was set (stator " + currentLimit
+                    + " A, supply " + currentThreshold + " A)", "ReadBackMismatch");
+        } else {
+            reportError("Error setting current limits", error);
+        }
+    }
+
+    /**
+     * Reads the current limits from the Talon and compares them to the wanted ones.
+     *
+     * @param wanted the limits that were sent
+     * @return true if the read worked and the limits and their enables match
+     */
+    private boolean currentLimitsOnMotorMatch(CurrentLimitsConfigs wanted) {
+        CurrentLimitsConfigs onMotor = new CurrentLimitsConfigs();
+        if (!motor.getConfigurator().refresh(onMotor).isOK()) {
+            return false;
+        }
+        return onMotor.StatorCurrentLimitEnable == wanted.StatorCurrentLimitEnable
+                && onMotor.SupplyCurrentLimitEnable == wanted.SupplyCurrentLimitEnable
+                && Math.abs(onMotor.StatorCurrentLimit - wanted.StatorCurrentLimit) < 0.5
+                && Math.abs(onMotor.SupplyCurrentLimit - wanted.SupplyCurrentLimit) < 0.5;
+    }
+
+    /**
+     * Reports (once) a Talon whose supply current stays above {@link #OVER_LIMIT_FACTOR} times its supply limit for
+     * {@link #OVER_LIMIT_SECONDS}: its limit isn't working, so it draws more than it should. Call once per loop.
+     *
+     * @param supplyCurrentAmps the measured supply current
+     */
+    private void checkSupplyCurrentLimit(double supplyCurrentAmps) {
+        CurrentLimitsConfigs limits = config.CurrentLimits;
+        boolean overLimit = limits.SupplyCurrentLimitEnable
+                && supplyCurrentAmps > limits.SupplyCurrentLimit * OVER_LIMIT_FACTOR;
+
+        if (overSupplyLimitDebouncer.calculate(overLimit) && !overSupplyLimitReported) {
+            overSupplyLimitReported = true;
+            super.reportError("Supply current stayed above the " + Math.round(limits.SupplyCurrentLimit)
+                            + " A limit: the Talon isn't limiting (check its current limits and firmware in Tuner X)",
+                    Math.round(supplyCurrentAmps) + " A measured");
+        }
     }
 
     /**
@@ -313,7 +385,8 @@ public class MarinersTalonFX extends MarinersController {
     }
 
     /**
-     * Reads current, voltage, power, temperature and duty cycle for logging.
+     * Reads current, voltage, power, temperature and duty cycle for logging, and checks that the supply current
+     * limit is working ({@link #checkSupplyCurrentLimit}).
      *
      * @param inputs the readings to fill
      */
@@ -322,6 +395,7 @@ public class MarinersTalonFX extends MarinersController {
         BaseStatusSignal.refreshAll(signals);
 
         inputs.currentDraw = supplyCurrent.getValueAsDouble();
+        checkSupplyCurrentLimit(inputs.currentDraw);
         inputs.currentOutput = statorCurrent.getValueAsDouble();
         inputs.voltageOutput = motorVoltage.getValueAsDouble();
         inputs.voltageInput = supplyVoltage.getValueAsDouble();

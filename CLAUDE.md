@@ -124,6 +124,9 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
 - **In teleop the flywheel doesn't stop between shots.** Its default command (teleop only) holds
   `RobotContainer.FLYWHEEL_IDLE_RPM`, coasting down to it after a shot. `atSpeed()` is false while idling, so the idle
   speed never counts as "ready to shoot".
+- **A closed hood is not under PID.** Once the hood has settled near closed with a closed target, `HoodSubsystem`
+  stops the motor (it brakes) and ignores further `openToPercent(0)` calls; it goes back to the PID if pushed open or
+  sent anywhere else (`Shooter/Hood/RestingClosed`). This saves the current it used to push into the hard stop.
 - `warm up shooter` sets the flywheel speed and ends right away; the flywheel keeps spinning until a shot's
   `FlywheelCommand` ends, and `Robot.autonomousExit()` stops it.
 - Test mode only cancels all commands. The old tuning command was removed; tune through `TunableNumber`s

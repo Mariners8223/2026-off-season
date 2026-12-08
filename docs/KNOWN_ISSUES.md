@@ -42,6 +42,44 @@ on the robot yet.
    inferred from the 4.7 m/s top speed. If the robot really has Falcons, use `DCMotor.getFalcon500(1)` in
    `DevBotConstants.MODULE_CONFIG`.
 
+## Test on the robot: power changes (2026-12-07, `powerOptimised`)
+
+1. **Hood rests closed.** With a closed target, once the hood has settled near closed (below
+   `CLOSED_REST_BAND_HOOD_ROTATIONS`, slower than `CLOSED_REST_MAX_VELOCITY`, for `CLOSED_REST_SETTLE_SECONDS`) the
+   motor is stopped and brakes, instead of the PID pushing about 0.3 V into the hard stop (15-20 A stator, all heat,
+   for the rest of the match). If the hood is pushed more than `AT_ANGLE_TOLERANCE_HOOD_ROTATIONS` open, the PID takes
+   over again. Check in the logs that `Shooter/Hood/RestingClosed` turns true after a close, that the hood stator
+   current then drops to about 0, and that `Shooter/Hood/HoodOpen` doesn't creep up while feeding a closed-hood shot.
+   To turn it off, set `CLOSED_REST_BAND_HOOD_ROTATIONS` to 0.
+2. **TalonFX current-limit check.** `MarinersTalonFX.setCurrentLimits` now reads the limits back and reports a
+   mismatch, and a Talon whose supply current stays above 1.25 x its supply limit for 0.5 s shows an alert once. Expect
+   the alert on the Back_Left drive Talon until it is fixed (see Power use below).
+
+## Power use (2026-12-07 match log `akit_26-12-07_16-01-30_isios_q35`)
+
+Where the current went (PDH, mean over the match, about 100 A in all): the four drive motors about 75% (18-20 A each;
+the driver is at full stick most of the time, so that is real work), the intake rollers about 10 A, the rest small.
+These need someone at the robot; the code can't fix them:
+
+- **Back_Left drive Talon (CAN 7) doesn't limit its current.** Its supply current stayed above 50 A for up to 3 s at
+  a time (33.6 s in the match; the other modules at most 0.11 s), its stator current was above 65 A 25% of the time
+  (50% in q15), and it got to 82 °C (the others 57-60 °C). That matches the factory limits (70 A supply / 120 A
+  stator), not the 40 / 60 A in `DevBotConstants`. No config error was printed at boot. In Tuner X check its current
+  limits, its firmware, and that no other device also has CAN ID 7. The new alert (above) reports it.
+- **Flywheel follower (CAN 20) draws about 0 A** while spinning near free speed at the same voltage as the lead, so it
+  looks mechanically disconnected (belt, coupler or set screw): the lead does all the work. Check the coupling.
+- **Intake roller 1 (CAN 14) draws 18-20 A at 100% with nothing in it**: friction. Roller 2 dropped from about 15 A
+  to about 4 A at 900 s, so roller 1 is probably binding the same way. Check bearings and alignment. Roller 1's stator
+  current was above 60 A 5.8% of the time (13 unjams).
+- **Battery** was 12.29 V at rest before the match (not fully charged; about 12.8 V or more is) and fell to 6.88 V,
+  just above the 6.75 V brownout. Measured resistance about 18.6 mΩ. Use fully charged batteries and check them with
+  a battery tester.
+- **CAN bus** was at 87% on average and 100% at peak, with TxFailed motor-output errors at 917, 986 and 990 s and the
+  bus-off count rising to 77. Lower the status-frame rates of signals nothing reads, or move devices to a CANivore.
+- **Hood `atAngle()` is never true for a closed-hood shot**: the hood rests at 0.006-0.02 hood rotations, above the
+  0.005 tolerance, so `readyToShoot()` stays false and `autoShot` always waits the full `COMP_SHOT_SPINUP_SECONDS`
+  when the shot table gives a closed hood. Not changed: widening the tolerance changes when shots feed.
+
 ## TODOs that need the robot
 
 - `HoodConstants.MOTOR_ID = 18`: the real CAN ID isn't confirmed.

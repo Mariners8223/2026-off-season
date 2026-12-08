@@ -75,4 +75,9 @@ public class HoodIOReal implements HoodIO {
     public void setDutyCycle(double dutyCycle) {
         hoodMotor.setDutyCycle(dutyCycle);
     }
+
+    @Override
+    public void stop() {
+        hoodMotor.stopMotor();
+    }
 }
