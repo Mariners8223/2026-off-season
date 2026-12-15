@@ -14,25 +14,25 @@ public enum DevBotConstants {
     FRONT_LEFT(4, 5, 6,
             false, false, -0.359619,
             new PIDFGains(50, 0, 0),
-            new PIDFGains(40, 0, 0, 0, 0.005, 0.05),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.12069, 2.4564, 0.50368, 0.40371, 1.7422, 0.25834),
 
     FRONT_RIGHT(1, 2, 3,
             false, false, 0.081299,
             new PIDFGains(50, 0, 0),
-            new PIDFGains(40, 0, 0, 0, 0.005, 0.05),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.045019, 2.4174, 0.76547, 0.3149, 1.7429, 0.10638),
 
     BACK_LEFT(7, 8, 9,
             false, false, 0.003174,
             new PIDFGains(50, 0, 0),
-            new PIDFGains(40, 0, 0, 0, 0.005, 0.05),
+            new PIDFGains(25, 5, 0, 0, 0.005, 0.015),
             0.061361, 2.5147, 0.54424, 0.35616, 1.6894, 0.1793),
 
     BACK_RIGHT(10, 11, 12,
             false, false, -0.08252,
             new PIDFGains(50, 0, 0),
-            new PIDFGains(40, 0, 0, 0, 0.005, 0.05),
+            new PIDFGains(25, 20, 0, 0, 0.001, 0.05),
             0.16489, 2.4765, 0.35734, 0.37585, 1.7989, 0.12709);
 
     public static final double DRIVE_GEAR_RATIO = 6.75;

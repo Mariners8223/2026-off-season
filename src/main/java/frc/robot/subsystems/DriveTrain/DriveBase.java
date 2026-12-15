@@ -381,8 +381,8 @@ public class DriveBase extends SubsystemBase {
 
     /**
      * Drives robot-relative. Wheel speeds are limited to the max wheel speed.
-     * With all speeds at 0, each wheel holds the angle it is at instead of the last target angle, so a steer motor
-     * that stopped a bit short (below its static friction) doesn't keep pushing and buzzing.
+     * With all speeds at 0, the back-left wheel holds the angle it is at instead of the last target angle, so its
+     * steer motor, which can stop a bit short (below its static friction), doesn't keep pushing and buzzing.
      *
      * @param chassisSpeeds the wanted speeds (m/s forward, m/s left, rad/s counter-clockwise)
      */
@@ -394,9 +394,8 @@ public class DriveBase extends SubsystemBase {
 
         if (chassisSpeeds.vxMetersPerSecond == 0 && chassisSpeeds.vyMetersPerSecond == 0
                 && chassisSpeeds.omegaRadiansPerSecond == 0) {
-            for (int i = 0; i < 4; i++) {
-                targetStates[i] = new SwerveModuleState(0, modules[i].getCurrentState().angle);
-            }
+            int backLeft = SwerveModule.ModuleName.Back_Left.ordinal();
+            targetStates[backLeft] = new SwerveModuleState(0, modules[backLeft].getCurrentState().angle);
         }
 
         setStates(targetStates);

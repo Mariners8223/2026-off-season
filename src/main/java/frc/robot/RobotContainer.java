@@ -133,7 +133,7 @@ public class RobotContainer {
     public static final double L2_SHOT_MAX_RPM = 5000;
 
     /** Cross shot: fixed flywheel speed (RPM). */
-    public static final double FIXED_SHOT_RPM = 900; //2730
+    public static final double FIXED_SHOT_RPM = 2000; //2730
 
     /** Circle shot (from the trench): fixed flywheel speed (RPM). */
     public static final double CIRCLE_SHOT_RPM = 900; //2970
