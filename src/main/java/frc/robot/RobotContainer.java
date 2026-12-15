@@ -558,7 +558,7 @@ public class RobotContainer {
         return Commands.parallel(
                 new TransferOn(transfer),
                 new KickerOn(kicker),
-                RunRollers.whenFree(rollers),
+                // RunRollers.whenFree(rollers),
                 Commands.startEnd(() -> xLockWhileShooting = X_LOCK_WHEN_SHOOTING_ENABLED,
                         () -> xLockWhileShooting = false));
     }
