@@ -303,13 +303,16 @@ public class MarinersSparkBase extends MarinersController {
     }
 
     /**
-     * Sparks have no deadband setting: only warns (the RIO-side deadband still applies).
+     * Sparks have no deadband setting. The RIO-side deadband still applies, so this only warns when control runs on
+     * the motor (where that deadband isn't used).
      *
      * @param deadBand ignored
      */
     @Override
     protected void setMotorDeadBandDutyCycleMotor(double deadBand) {
-        reportWarning("Dead band for spark controllers is only available for controllers running on rio");
+        if (location == ControllerLocation.MOTOR) {
+            reportWarning("Dead band for spark controllers is only available for controllers running on rio");
+        }
     }
 
     /**

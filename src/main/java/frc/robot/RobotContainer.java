@@ -133,10 +133,10 @@ public class RobotContainer {
     public static final double L2_SHOT_MAX_RPM = 5000;
 
     /** Cross shot: fixed flywheel speed (RPM). */
-    public static final double FIXED_SHOT_RPM = 2730;
+    public static final double FIXED_SHOT_RPM = 900; //2730
 
     /** Circle shot (from the trench): fixed flywheel speed (RPM). */
-    public static final double CIRCLE_SHOT_RPM = 2970;
+    public static final double CIRCLE_SHOT_RPM = 900; //2970
 
     /**
      * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here
@@ -252,7 +252,7 @@ public class RobotContainer {
                         .beforeStarting(() -> intakeExtended = true)
                         .withName("Extend Intake");
 
-        // Used by toggleIntake. Pulls the intake in and, for 1 s, runs the rollers forward so balls on the intake come
+        // Used by toPggleIntake. Pulls the intake in and, for 1 s, runs the rollers forward so balls on the intake come
         // in with it. The rollers aren't claimed (claiming them would cancel a shot's feed), so they are only driven,
         // and stopped at the end, while no other command owns them. A comp shot's feed doesn't own them either
         // (RunRollers.whenFree), but it sends its output every loop, so it picks them up again the next loop.
@@ -527,8 +527,10 @@ public class RobotContainer {
     }
 
     /**
-     * Builds a comp shot: runs the flywheel and hood commands, and after {@link #COMP_SHOT_SPINUP_SECONDS} also feeds
-     * ({@link #compFeed()}), without checking whether the shot is ready.
+     * Builds a comp shot: runs the flywheel and hood commands, starts the kicker after 0.8 s, and after 5 s runs the
+     * whole feed ({@link #compFeed()}), without checking whether the shot is ready.
+     * The kicker and the feed run one after the other in one branch: compFeed also needs the kicker, and two commands
+     * in a parallel group can't need the same subsystem.
      *
      * @param flywheelCommand keeps the flywheel at the shot's speed (must not end by itself)
      * @param hoodCommand     keeps the hood at the shot's angle (must not end by itself)
@@ -538,8 +540,9 @@ public class RobotContainer {
         return Commands.parallel(
                 flywheelCommand,
                 hoodCommand,
-                Commands.waitSeconds(0.8).andThen(new KickerOn(kicker)),
-                Commands.waitSeconds(5).andThen(compFeed()));
+                Commands.waitSeconds(0.8).andThen(
+                        new KickerOn(kicker).withTimeout(5 - 0.8),
+                        compFeed()));
 
     }
 
@@ -553,11 +556,11 @@ public class RobotContainer {
      */
     private static Command compFeed() {
         return Commands.parallel(
-                new TransferOn(transfer));
-                //new KickerOn(kicker));
-                // RunRollers.whenFree(rollers),
-                // Commands.startEnd(() -> xLockWhileShooting = X_LOCK_WHEN_SHOOTING_ENABLED,
-                //         () -> xLockWhileShooting = false));
+                new TransferOn(transfer),
+                new KickerOn(kicker),
+                RunRollers.whenFree(rollers),
+                Commands.startEnd(() -> xLockWhileShooting = X_LOCK_WHEN_SHOOTING_ENABLED,
+                        () -> xLockWhileShooting = false));
     }
 
     /**
@@ -610,40 +613,41 @@ public class RobotContainer {
 
     /** Binds the intake and shooter buttons (L1, R1, cross, circle, triangle, square). */
     private static void configureMechanismBindings() {
-        driveController.L1().whileTrue(intakeWithSlowDrive.get());
+        // driveController.L1().whileTrue(intakeWithSlowDrive.get());
 
         // Hold R1: spin up, set the hood and aim right away; feed and cycle the intake only once ready to shoot.
         // Cycling is skipped while cyclingBlocked (set by square), so the intake stays in even if
         // readyToShoot flickers off and on again while R1 is held.
-        driveController.R1().whileTrue(shoot.get());
-        Trigger r1Ready = driveController.R1().and(ShotReadiness::readyToShoot);
-        r1Ready.whileTrue(feed.get());
+        // driveController.R1().whileTrue(shoot.get());
+        // Trigger r1Ready = driveController.R1().and(ShotReadiness::readyToShoot);
+        // r1Ready.whileTrue(feed.get());
         //r1Ready.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
 
         // Hold cross = manual shot (the driver aims). The flywheel and hood start right away; intake cycling starts
         // after cross has been held for MANUAL_SHOT_SPINUP_SECONDS. It doesn't check the pose or the robot angle,
         // so it works even when the pose is wrong. Circle feeds.
         driveController.cross().whileTrue(manualShoot.get());
-        Trigger crossSpunUp = driveController.cross().debounce(MANUAL_SHOT_SPINUP_SECONDS);
+        // Trigger crossSpunUp = driveController.cross().debounce(MANUAL_SHOT_SPINUP_SECONDS);
         driveController.circle().whileTrue(
-                feed.get().alongWith(cycleIntakeWhileShooting.get()).withName("Manual Shot Feed"));
+                feed.get()//alongWith(cycleIntakeWhileShooting.get())
+                .withName("Manual Shot Feed"));
         //crossSpunUp.and(() -> !cyclingBlocked).whileTrue(cycleIntakeWhileShooting.get());
 
         // Wheels in an X while feeding (R1 once ready, cross once spun up). This only sets a flag that the
         // drive commands read, so it doesn't take the drivebase and doesn't cancel the aiming in shoot.
-        if (X_LOCK_WHEN_SHOOTING_ENABLED) {
-            r1Ready.or(crossSpunUp).whileTrue(
-                    Commands.startEnd(() -> xLockWhileShooting = true, () -> xLockWhileShooting = false)
-                            .withName("X Lock While Shooting"));
-        }
+        // if (X_LOCK_WHEN_SHOOTING_ENABLED) {
+        //     r1Ready.or(crossSpunUp).whileTrue(
+        //             Commands.startEnd(() -> xLockWhileShooting = true, () -> xLockWhileShooting = false)
+        //                     .withName("X Lock While Shooting"));
+        // }
 
         // Let cycling run again once the driver lets go of both shooting buttons.
         driveController.R1().or(driveController.cross())
                 .onFalse(Commands.runOnce(() -> cyclingBlocked = false));
 
-        driveController.triangle().whileTrue(outtake.get());
+        // driveController.triangle().whileTrue(outtake.get());
 
-        driveController.square().onTrue(intakeButton.get());
+        // driveController.square().onTrue(intakeButton.get());
     }
 
     /**
@@ -731,15 +735,15 @@ public class RobotContainer {
         // held during homing starts its shot as soon as homing ends.
         Trigger hoodNotHoming = new Trigger(() -> !hoodHoming.isScheduled());
 
-        driveController.triangle().onTrue(intakeButton.get());
+        // driveController.triangle().onTrue(intakeButton.get());
 
         
         // Hold L1: intake. The comp shots share the rollers with it, so intaking and shooting can overlap.
-        driveController.L1().whileTrue(intakeWithSlowDrive.get());
+        // driveController.L1().whileTrue(intakeWithSlowDrive.get());
 
         // Hold R1: shot-table shot at the hub, or past our trench a pass toward our alliance zone. Aims, and feeds
         // after COMP_SHOT_SPINUP_SECONDS.
-        driveController.R1().and(hoodNotHoming).whileTrue(compShot.get());
+        // driveController.R1().and(hoodNotHoming).whileTrue(compShot.get());
 
         // Hold L2: flywheel speed set by how far L2 is pressed.
         //driveController.L2().whileTrue(l2Shot.get());
@@ -748,27 +752,27 @@ public class RobotContainer {
         driveController.cross().and(hoodNotHoming).whileTrue(fixedShot.get());
 
         // Hold square: pass (hood open, PASS_RPM), no aiming.
-        driveController.square().and(hoodNotHoming).whileTrue(pass.get());
+        // driveController.square().and(hoodNotHoming).whileTrue(pass.get());
 
         // Hold create: run the feed backwards to clear a stuck ball.
-        driveController.create().whileTrue(reverseFeed.get());
+        // driveController.create().whileTrue(reverseFeed.get());
 
         // Hold circle: fixed-speed shot from the trench (CIRCLE_SHOT_RPM), no aiming.
         //driveController.circle().and(hoodNotHoming).whileTrue(circleShot.get());
 
-        driveController.circle().whileTrue(new RunCommand(() -> driveBase.setStatesX(), driveBase));        // Press circle: aim-at-hub mode on or off. While it's on, the robot turns its back (the shooter) to the hub
+        // driveController.circle().whileTrue(new RunCommand(() -> driveBase.setStatesX(), driveBase));        // Press circle: aim-at-hub mode on or off. While it's on, the robot turns its back (the shooter) to the hub
         // whenever the drivebase would otherwise run the normal drive command; the left stick still drives, right-stick
         // turning is ignored. An R1 shot's aim or a D-pad move takes over for as long as it runs, then the hub aim
         // comes back by itself.
-        Command circleAim = aimAtHub.get();
+        // Command circleAim = aimAtHub.get();
         // driveController.circle().onTrue(Commands.runOnce(() -> {
         //     aimAtHubMode = !aimAtHubMode;
         //     if (!aimAtHubMode) circleAim.cancel();
         // }));
 
-        new Trigger(() -> aimAtHubMode && driveBase.getCurrentCommand() != null
-                && driveBase.getCurrentCommand() == driveBase.getDefaultCommand())
-                .onTrue(circleAim);
+        // new Trigger(() -> aimAtHubMode && driveBase.getCurrentCommand() != null
+        //         && driveBase.getCurrentCommand() == driveBase.getDefaultCommand())
+        //         .onTrue(circleAim);
 
         // Every enable starts with the mode off, so enabling never turns the robot by surprise.
         new Trigger(RobotState::isDisabled).onTrue(Commands.runOnce(() -> aimAtHubMode = false).ignoringDisable(true));
