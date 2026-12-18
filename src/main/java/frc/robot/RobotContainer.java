@@ -133,10 +133,10 @@ public class RobotContainer {
     public static final double L2_SHOT_MAX_RPM = 5000;
 
     /** Cross shot: fixed flywheel speed (RPM). */
-    public static final double FIXED_SHOT_RPM = 2000; //2730
+    public static final double FIXED_SHOT_RPM = 2200; //2730
 
     /** Circle shot (from the trench): fixed flywheel speed (RPM). */
-    public static final double CIRCLE_SHOT_RPM = 900; //2970
+    public static final double CIRCLE_SHOT_RPM = 2200; //2970
 
     /**
      * Teleop idle speed (RPM): between shots the flywheel holds this instead of stopping, so a shot spins up from here
@@ -305,7 +305,7 @@ public class RobotContainer {
         feed = () ->
                 new TransferOn(transfer)
                         .alongWith(new KickerOn(kicker))
-                        .alongWith(new RunRollers(rollers))
+                        // .alongWith(new RunRollers(rollers))
                         .withName("Feed");
 
         // Started by configureIntakeAgitate while the intake is out and nothing else uses it or the rollers (so not
@@ -734,6 +734,7 @@ public class RobotContainer {
         // The shots wait while the hood is homing (right after enable), since they would cancel it. A shot button
         // held during homing starts its shot as soon as homing ends.
         Trigger hoodNotHoming = new Trigger(() -> !hoodHoming.isScheduled());
+        // driveController.square().onTrue(toggleIntake.get());
 
         // driveController.triangle().onTrue(intakeButton.get());
 
