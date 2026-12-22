@@ -18,7 +18,7 @@ Logging is AdvantageKit: real robot → `.wpilog` file + NetworkTables; simulati
 | --- | --- | --- | --- |
 | `DriveBase` | 4 swerve modules + Pigeon2 (13) | `SwerveModule/<name>`, `Gyro` | Pose estimator, odometry-trust checks, PathPlanner `AutoBuilder` target. Outputs under `DriveBase/*` |
 | `SwerveModule` (×4) | TalonFX drive / TalonFX steer / CANcoder: FL 4/5/6, FR 1/2/3, BL 7/8/9, BR 10/11/12 | `SwerveModule/<name>` | `SwerveModuleIODevBot` (real) / `SwerveModuleIOSim` (sim) / `SwerveModuleIOReplay`. Gains in `DevBotConstants` |
-| `Vision` | PhotonVision "Back Camera" (the only camera) | `Camera/<name>` | **On** (`VISION_ENABLED = true`). Multi-tag first, then heading-aided single-tag. Outputs under `Vision/*` |
+| `Vision` | Limelight 2 `limelight` (the only camera), Limelight OS | `Camera/<name>` | **Off** until `LIMELIGHT_MOUNT_MEASURED` is true. MegaTag1 for 2+ tags, MegaTag2 for one tag. Outputs under `Vision/*` |
 | `RackAndPinionSubsystem` | TalonFX 16 | `Intake/RackAndPinion` | Intake slide. 0 = in, negative = out (`FULL_TRAVEL_ROTATIONS = -34`). Stall → stops and refuses moves until `clearStall()` |
 | `Rollers` | TalonFX 14, 15 | `Intake/Rollers` | Intake rollers, duty cycle. Stall detection (`isStalled()`) is used by `RunRollers` to unjam |
 | `TransferSubsystem` | Spark Flex 23 (transfer) + TalonFX 17 (funnel) | (none) | Duty cycle only |
@@ -54,6 +54,13 @@ Only the drivetrain and the gyro have simulation IO. The mechanisms create their
 - Odometry trust (`DriveBaseConstants.OdometryTrust`): a collision (acceleration spike) or skid (wheel speeds
   disagree) marks odometry untrusted. For `ODOMETRY_UNTRUSTED_TIME_SECONDS` after that, vision is trusted more
   and the pose isn't "confident".
+- `VisionIOLimelight` reads the Limelight over NetworkTables. Frames with 2+ tags use MegaTag1 (it measures the heading,
+  so it can correct ours); frames with one tag use MegaTag2 (solved with the heading the code sends every loop). The
+  code also sends the mounting position at startup, which overrides the one in the Limelight web page.
+  `VisionIOPhoton` (the old PhotonVision camera) is kept but not used.
+- `LimelightCrop` (`CROP_FOLLOWS_TAGS`): the Limelight searches only the part of the image around the tags it saw last,
+  for more frames per second. It opens to the whole image when it loses the tags, and every
+  `CROP_FULL_FRAME_PERIOD_SECONDS` to find tags outside the crop. Logged as `Camera/limelight/Crop`.
 - `Vision.isPoseConfident()`: a good multi-tag frame in the last `POSE_CONFIDENT_TIME_SECONDS` with no collision
   after it (always true with vision off).
 

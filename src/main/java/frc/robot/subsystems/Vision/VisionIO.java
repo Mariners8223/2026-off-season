@@ -78,5 +78,7 @@ public interface VisionIO {
         boolean isConnected;
         VisionFrame[] visionFrames = new VisionFrame[0];
         int[] targetIDs = new int[0];
+        /** The part of the image searched: x min, x max, y min, y max (-1 to 1). Empty if the camera has no crop. */
+        double[] crop = new double[0];
     }
 }

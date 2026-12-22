@@ -1,7 +1,7 @@
 # BASE: FRC robot code (2026 REBUILT season)
 
 Java 17, WPILib 2026 (GradleRIO 2026.2.1), command-based, AdvantageKit logging, PathPlanner autos,
-PhotonVision, CTRE Phoenix 6 (TalonFX / CANcoder / Pigeon2) and REVLib (Spark Flex), all wrapped by the
+Limelight vision, CTRE Phoenix 6 (TalonFX / CANcoder / Pigeon2) and REVLib (Spark Flex), all wrapped by the
 team's own `frc.util.MarinersController` motor library.
 
 More detail lives in `docs/`:
@@ -46,7 +46,7 @@ src/main/java/frc/
     subsystems/DriveTrain/         DriveBase (swerve + pose estimator) and SwerveModules/
     subsystems/Intake/             rackAndPinion/ (intake slide), Rollers/, transfer/ (transfer + funnel)
     subsystems/Shooter/            flywheel/, hood/, kicker/
-    subsystems/Vision/             PhotonVision camera (on: VisionConstants.VISION_ENABLED)
+    subsystems/Vision/             Limelight 2 (off until VisionConstants.LIMELIGHT_MOUNT_MEASURED)
     util/                          AutoSelector, DashboardPublisher, FieldGeometry, ShotReadiness, SysIdBindings
   util/
     MarinersController/            the motor library (TalonFX, Spark, sim motor, ControllerMaster)
@@ -108,7 +108,8 @@ Folder (package) names are mixed case on purpose: renaming a folder on Windows b
   `getShootingAngle`, `shooterAngleToAllianceZone`) points the back at the target, not the front.
 - `ShotReadiness.readyToShoot()` is called by the dashboard every loop **and** by the R1 trigger,
   `shootWhenReady` and the auto shot (`autoShot`). They all share one 0.1 s debouncer.
-- `VisionConstants.VISION_ENABLED = true` (one camera). Turning it off changes shooting: the pose then comes only from
+- `VisionConstants.VISION_ENABLED` follows `LIMELIGHT_MOUNT_MEASURED`, which is false until the Limelight's position on
+  the robot is measured (`docs/KNOWN_ISSUES.md`). Vision off changes shooting: the pose then comes only from
   odometry, `FieldGeometry.distanceFromHub()` returns `MANUAL_SHOOTING_DISTANCE`, and shoot doesn't aim
   (`aimWhileShooting()` is `Commands.none()`).
 - `DriveCommand.slowSpeed()` / `fullSpeed()` change **static** top speeds. The "intake" command uses them, and

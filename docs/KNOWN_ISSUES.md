@@ -45,8 +45,21 @@ on the robot yet.
 ## TODOs that need the robot
 
 - `HoodConstants.MOTOR_ID = 18`: the real CAN ID isn't confirmed.
-- `VisionConstants.CameraConstants.RIGHT_CAMERA`: the yaw is 0 (forward), but the camera may point backwards
-  (then it must be 180°). Compare the two cameras' "Accepted Poses" in AdvantageScope.
+- **Limelight mount: vision is off until this is done.** The Limelight code (2026-12-22) passes its unit tests but has
+  not run with the real camera.
+  1. In the Limelight web page: an AprilTag pipeline that solves the robot pose, and the 2026 **welded** field map
+     (the one `VisionConstants.FIELD_LAYOUT` uses). The hostname must be plain `limelight`, or change the name in
+     `CameraConstants`.
+  2. Measure from the robot center on the floor to the lens: forward, **right** and up in meters, plus the angles. Try
+     them in the web page first; its 3D view shows whether the camera points the right way.
+  3. Put the same six numbers, with the same signs, in `VisionConstants.CameraConstants.LIMELIGHT`, and set
+     `LIMELIGHT_MOUNT_MEASURED = true`.
+  4. Put the robot on a known spot facing tags, and compare "Vision/limelight/Accepted Poses" in AdvantageScope with
+     where it really is. If nothing is accepted, see "Vision/limelight/Rejected Reason".
+  5. Check the crop that follows the tags (leave the crop in the web page fully open). Hold a tag near the **top** of the
+     image: the crop box in the web page must be around it. Limelight's docs don't say which way is up for the crop. If
+     the box goes to the bottom and keeps jumping to the whole image, y is flipped: negate `y` in
+     `LimelightCrop.cropAroundTags`. Then compare the poses with `CROP_FOLLOWS_TAGS` true and false; they should match.
 - `Constants.ShootingDistances.MANUAL_SHOOTING_DISTANCE = 1.8` is a guess; measure "Distance to Hub" with the
   bumper against the hub.
 

@@ -11,13 +11,15 @@ import org.photonvision.targeting.PhotonTrackedTarget;
 
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj.RobotController;
-import frc.robot.subsystems.Vision.VisionConstants.CameraConstants;
 
 /**
  * A PhotonVision camera. Each frame is solved with coprocessor multi-tag first; if there is no multi-tag result,
  * with the heading-aided single-tag trig solve (no mirrored "flip", like MegaTag2).
+ * <p>
+ * Not used now: the Limelight ({@link VisionIOLimelight}) replaced the PhotonVision camera.
  */
 public class VisionIOPhoton implements VisionIO {
     private final PhotonCamera camera;
@@ -29,13 +31,14 @@ public class VisionIOPhoton implements VisionIO {
     /**
      * Connects to the camera.
      *
-     * @param cameraConstants the camera's name and position on the robot
-     * @param fieldLayout     the AprilTag layout
+     * @param cameraName    the camera name in PhotonVision
+     * @param robotToCamera the camera's position relative to the robot center on the floor
+     * @param fieldLayout   the AprilTag layout
      */
-    public VisionIOPhoton(CameraConstants cameraConstants, AprilTagFieldLayout fieldLayout) {
-        camera = new PhotonCamera(cameraConstants.cameraName);
+    public VisionIOPhoton(String cameraName, Transform3d robotToCamera, AprilTagFieldLayout fieldLayout) {
+        camera = new PhotonCamera(cameraName);
 
-        poseEstimator = new PhotonPoseEstimator(fieldLayout, cameraConstants.robotToCamera);
+        poseEstimator = new PhotonPoseEstimator(fieldLayout, robotToCamera);
     }
 
     /**

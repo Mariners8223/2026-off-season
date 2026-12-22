@@ -8,7 +8,6 @@ import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -73,7 +72,7 @@ public class Vision extends SubsystemBase {
 
         for (int i = 0; i < numOfCameras; i++) {
             if (Constants.ROBOT_TYPE != RobotType.REPLAY)
-                cameras[i] = new VisionCamera(constants[i], VisionConstants.FIELD_LAYOUT);
+                cameras[i] = new VisionCamera(new VisionIOLimelight(constants[i]), constants[i]);
             else cameras[i] = new VisionCamera(constants[i]);
 
             disconnectedAlerts.put(cameras[i], new Alert(cameras[i].cameraName + " Disconnected", AlertType.kWarning));
@@ -100,7 +99,7 @@ public class Vision extends SubsystemBase {
         ArrayList<Pose3d> allAcceptedPoses = new ArrayList<>();
         ArrayList<Pose3d> allRejectedPoses = new ArrayList<>();
 
-        // The single-tag solve looks up the heading at each frame's time, so the buffer must be up to date.
+        // Single-tag frames are solved with this heading, so every camera gets the newest one before it is read.
         double now = Timer.getFPGATimestamp();
         var heading = robotPoseSupplier.get().getRotation();
 
@@ -349,13 +348,13 @@ public class Vision extends SubsystemBase {
         }
 
         /**
-         * Creates a real PhotonVision camera.
+         * Creates a camera named by its constants.
          *
-         * @param constants   the camera's constants
-         * @param fieldLayout the AprilTag layout
+         * @param camera    the IO
+         * @param constants the camera's constants
          */
-        VisionCamera(CameraConstants constants, AprilTagFieldLayout fieldLayout) {
-            this(new VisionIOPhoton(constants, fieldLayout), constants.cameraName, constants);
+        VisionCamera(VisionIO camera, CameraConstants constants) {
+            this(camera, constants.cameraName, constants);
         }
 
         /**
